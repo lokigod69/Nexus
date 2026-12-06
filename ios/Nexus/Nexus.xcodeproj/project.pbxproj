@@ -1,0 +1,512 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		12AA79DF12014F91CB91D412 /* LiquidPour.metal in Sources */ = {isa = PBXBuildFile; fileRef = 0D621F6DBA4FD45D4F5D4060 /* LiquidPour.metal */; };
+		140484261AEEA40BE0E28BED /* LiquidPourBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6027B1B99AF63ED8F45F81 /* LiquidPourBackdrop.swift */; };
+		160DB6D85D1F4F087A5725BF /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77BDBCC64ECA598F2A331D3 /* ShareViewController.swift */; };
+		18C7B5B3877959580CB135DE /* NexusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C9A24ABE52C465FFFB2B06A /* NexusStore.swift */; };
+		27E9C482E6693FC475724B13 /* NexusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB4775E5CB9F245DB812A24 /* NexusApp.swift */; };
+		4007E070CEB7852F78423960 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BE3D07E2B6D8DCBC08484D98 /* Assets.xcassets */; };
+		589B29CC0C1C45F3F31CDBA9 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F448CABD6BDD0564E22CB1 /* ContentView.swift */; };
+		5F7782ACA01A5CAEEE0634C4 /* ConstellationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1745CACCA8678E25CD562B50 /* ConstellationView.swift */; };
+		68707E5D66C32BAA3B1AA731 /* NexusShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A9FA2B83875CF66A6F6C6D94 /* NexusShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8D6AC3FBA242EA0EB1A29740 /* LiquidPour.metal in Sources */ = {isa = PBXBuildFile; fileRef = 0D621F6DBA4FD45D4F5D4060 /* LiquidPour.metal */; };
+		A86BD7678B47383AAFDDBC54 /* NexusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F97B3BBBA74692560B63B1 /* NexusModels.swift */; };
+		A8987969AD5A60D10D3A1808 /* NexusClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8279D315DAC4D04F4D83AA /* NexusClient.swift */; };
+		ACBB8B2A7EB4DD24A2A3A80B /* NexusTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1642C40711B5A5AD84C02F33 /* NexusTheme.swift */; };
+		B3BDDE72967D893028497905 /* ShareCaptureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A1987C41CBB74F2DA0BD7F4 /* ShareCaptureSheet.swift */; };
+		B44891535937FBB213F3A85E /* NexusClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8279D315DAC4D04F4D83AA /* NexusClient.swift */; };
+		B734AC0965676672A2341EE7 /* NexusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C9A24ABE52C465FFFB2B06A /* NexusStore.swift */; };
+		DA606B9B83C089D1E0245932 /* StreamCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF76DD04B1046342DCEC7324 /* StreamCardView.swift */; };
+		DC7E4C67D102806D5039B1A5 /* LiquidPourBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6027B1B99AF63ED8F45F81 /* LiquidPourBackdrop.swift */; };
+		E88B91675B34648981405104 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EB76347DCA0ECE94F00B36B /* SettingsSheet.swift */; };
+		ED6B5A20D0DAC1A99E99DE5C /* NexusTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1642C40711B5A5AD84C02F33 /* NexusTheme.swift */; };
+		F7359DFA5D79E055F1791A4A /* NexusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F97B3BBBA74692560B63B1 /* NexusModels.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		91E035414A5325C70C553957 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E0546D7A1020B804447C56B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B2CC5369DA7CCF3AD77A5984;
+			remoteInfo = NexusShareExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E9A9035DE8C26E4EEBF3EB0B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				68707E5D66C32BAA3B1AA731 /* NexusShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		02FB4AE8092340AB38AFF4F3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		0D621F6DBA4FD45D4F5D4060 /* LiquidPour.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = LiquidPour.metal; sourceTree = "<group>"; };
+		1642C40711B5A5AD84C02F33 /* NexusTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusTheme.swift; sourceTree = "<group>"; };
+		1745CACCA8678E25CD562B50 /* ConstellationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConstellationView.swift; sourceTree = "<group>"; };
+		23606C58F0D358D2EDCDAA61 /* Nexus.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Nexus.entitlements; sourceTree = "<group>"; };
+		3A1987C41CBB74F2DA0BD7F4 /* ShareCaptureSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCaptureSheet.swift; sourceTree = "<group>"; };
+		4C9A24ABE52C465FFFB2B06A /* NexusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusStore.swift; sourceTree = "<group>"; };
+		4EB76347DCA0ECE94F00B36B /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
+		51F448CABD6BDD0564E22CB1 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		97F97B3BBBA74692560B63B1 /* NexusModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusModels.swift; sourceTree = "<group>"; };
+		A9FA2B83875CF66A6F6C6D94 /* NexusShareExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NexusShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		ABB4775E5CB9F245DB812A24 /* NexusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusApp.swift; sourceTree = "<group>"; };
+		BE3D07E2B6D8DCBC08484D98 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CA6027B1B99AF63ED8F45F81 /* LiquidPourBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidPourBackdrop.swift; sourceTree = "<group>"; };
+		CF76DD04B1046342DCEC7324 /* StreamCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamCardView.swift; sourceTree = "<group>"; };
+		DB6AFFC7BFC73C52B3412957 /* NexusShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NexusShareExtension.entitlements; sourceTree = "<group>"; };
+		F77BDBCC64ECA598F2A331D3 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		FA8279D315DAC4D04F4D83AA /* NexusClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusClient.swift; sourceTree = "<group>"; };
+		FCF0E4BE82C411A3DAAED3C7 /* Nexus.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nexus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FECBD24355EF8D06D62D3838 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		11E3CC88B7BCE0F356595ACA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FCF0E4BE82C411A3DAAED3C7 /* Nexus.app */,
+				A9FA2B83875CF66A6F6C6D94 /* NexusShareExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4C1E6137A6EA9FA191EB9AA8 = {
+			isa = PBXGroup;
+			children = (
+				A6A941C40AFC435CE5F2C88B /* App */,
+				7A2FC0071901CE18C27FAE10 /* Shared */,
+				8298B0A87091964004762551 /* ShareExtension */,
+				11E3CC88B7BCE0F356595ACA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7A2FC0071901CE18C27FAE10 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				0D621F6DBA4FD45D4F5D4060 /* LiquidPour.metal */,
+				CA6027B1B99AF63ED8F45F81 /* LiquidPourBackdrop.swift */,
+				FA8279D315DAC4D04F4D83AA /* NexusClient.swift */,
+				97F97B3BBBA74692560B63B1 /* NexusModels.swift */,
+				4C9A24ABE52C465FFFB2B06A /* NexusStore.swift */,
+				1642C40711B5A5AD84C02F33 /* NexusTheme.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		8298B0A87091964004762551 /* ShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				02FB4AE8092340AB38AFF4F3 /* Info.plist */,
+				DB6AFFC7BFC73C52B3412957 /* NexusShareExtension.entitlements */,
+				3A1987C41CBB74F2DA0BD7F4 /* ShareCaptureSheet.swift */,
+				F77BDBCC64ECA598F2A331D3 /* ShareViewController.swift */,
+			);
+			path = ShareExtension;
+			sourceTree = "<group>";
+		};
+		A6A941C40AFC435CE5F2C88B /* App */ = {
+			isa = PBXGroup;
+			children = (
+				BE3D07E2B6D8DCBC08484D98 /* Assets.xcassets */,
+				1745CACCA8678E25CD562B50 /* ConstellationView.swift */,
+				51F448CABD6BDD0564E22CB1 /* ContentView.swift */,
+				FECBD24355EF8D06D62D3838 /* Info.plist */,
+				23606C58F0D358D2EDCDAA61 /* Nexus.entitlements */,
+				ABB4775E5CB9F245DB812A24 /* NexusApp.swift */,
+				4EB76347DCA0ECE94F00B36B /* SettingsSheet.swift */,
+				CF76DD04B1046342DCEC7324 /* StreamCardView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B2CC5369DA7CCF3AD77A5984 /* NexusShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3988B3CCFAA96CB479704283 /* Build configuration list for PBXNativeTarget "NexusShareExtension" */;
+			buildPhases = (
+				8778D9DE8CD99AC32869EC25 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NexusShareExtension;
+			packageProductDependencies = (
+			);
+			productName = NexusShareExtension;
+			productReference = A9FA2B83875CF66A6F6C6D94 /* NexusShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C33A72293F18700680F43B8C /* Nexus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 53C579BF4CA941AFC4DF3BAE /* Build configuration list for PBXNativeTarget "Nexus" */;
+			buildPhases = (
+				9BA272A32A7DD46181642993 /* Sources */,
+				E4E36D2B6206FD87DA07FBF4 /* Resources */,
+				E9A9035DE8C26E4EEBF3EB0B /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				81C831A2771C6BB9993D68EB /* PBXTargetDependency */,
+			);
+			name = Nexus;
+			packageProductDependencies = (
+			);
+			productName = Nexus;
+			productReference = FCF0E4BE82C411A3DAAED3C7 /* Nexus.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6E0546D7A1020B804447C56B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					B2CC5369DA7CCF3AD77A5984 = {
+						DevelopmentTeam = ZL69STWQHV;
+						ProvisioningStyle = Automatic;
+					};
+					C33A72293F18700680F43B8C = {
+						DevelopmentTeam = ZL69STWQHV;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 17896972B6EAD3EB1C3E2233 /* Build configuration list for PBXProject "Nexus" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4C1E6137A6EA9FA191EB9AA8;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 11E3CC88B7BCE0F356595ACA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C33A72293F18700680F43B8C /* Nexus */,
+				B2CC5369DA7CCF3AD77A5984 /* NexusShareExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E4E36D2B6206FD87DA07FBF4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4007E070CEB7852F78423960 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8778D9DE8CD99AC32869EC25 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				12AA79DF12014F91CB91D412 /* LiquidPour.metal in Sources */,
+				DC7E4C67D102806D5039B1A5 /* LiquidPourBackdrop.swift in Sources */,
+				A8987969AD5A60D10D3A1808 /* NexusClient.swift in Sources */,
+				F7359DFA5D79E055F1791A4A /* NexusModels.swift in Sources */,
+				B734AC0965676672A2341EE7 /* NexusStore.swift in Sources */,
+				ACBB8B2A7EB4DD24A2A3A80B /* NexusTheme.swift in Sources */,
+				B3BDDE72967D893028497905 /* ShareCaptureSheet.swift in Sources */,
+				160DB6D85D1F4F087A5725BF /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9BA272A32A7DD46181642993 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5F7782ACA01A5CAEEE0634C4 /* ConstellationView.swift in Sources */,
+				589B29CC0C1C45F3F31CDBA9 /* ContentView.swift in Sources */,
+				8D6AC3FBA242EA0EB1A29740 /* LiquidPour.metal in Sources */,
+				140484261AEEA40BE0E28BED /* LiquidPourBackdrop.swift in Sources */,
+				27E9C482E6693FC475724B13 /* NexusApp.swift in Sources */,
+				B44891535937FBB213F3A85E /* NexusClient.swift in Sources */,
+				A86BD7678B47383AAFDDBC54 /* NexusModels.swift in Sources */,
+				18C7B5B3877959580CB135DE /* NexusStore.swift in Sources */,
+				ED6B5A20D0DAC1A99E99DE5C /* NexusTheme.swift in Sources */,
+				E88B91675B34648981405104 /* SettingsSheet.swift in Sources */,
+				DA606B9B83C089D1E0245932 /* StreamCardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		81C831A2771C6BB9993D68EB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B2CC5369DA7CCF3AD77A5984 /* NexusShareExtension */;
+			targetProxy = 91E035414A5325C70C553957 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		00EFA657DA51B02098A9D6ED /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = ZL69STWQHV;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 3.5.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		31506F6B136916F6C9AE4005 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Nexus.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepbluedodo.nexus;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		31CFB435AC1B5F3DB183FD08 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Nexus.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepbluedodo.nexus;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		468791B89F8942752D8872BB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/NexusShareExtension.entitlements;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepbluedodo.nexus.share;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		952D3885A04ECF83E27688AA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/NexusShareExtension.entitlements;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepbluedodo.nexus.share;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		958B4D27785146E84A1E24AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = ZL69STWQHV;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 3.5.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.10;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		17896972B6EAD3EB1C3E2233 /* Build configuration list for PBXProject "Nexus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00EFA657DA51B02098A9D6ED /* Debug */,
+				958B4D27785146E84A1E24AF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		3988B3CCFAA96CB479704283 /* Build configuration list for PBXNativeTarget "NexusShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				468791B89F8942752D8872BB /* Debug */,
+				952D3885A04ECF83E27688AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		53C579BF4CA941AFC4DF3BAE /* Build configuration list for PBXNativeTarget "Nexus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				31CFB435AC1B5F3DB183FD08 /* Debug */,
+				31506F6B136916F6C9AE4005 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 6E0546D7A1020B804447C56B /* Project object */;
+}

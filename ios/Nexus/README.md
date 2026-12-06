@@ -1,28 +1,25 @@
-# Nexus Native iOS App + Share Sheet Extension
+# Nexus v3.5 Native iOS App + Share Sheet Extension
 
-Native SwiftUI companion for `https://www.mynexus.lol` with an authentic iOS **Share Sheet Extension** (so sharing from X, Safari, or GitHub on iPhone captures in one tap without ever leaving the app).
+Native SwiftUI + 120Hz Metal companion for **`https://nexus.deepbluedodo.com`** (fallback `https://nexus.laqy69.workers.dev`) with a native iOS **Share Sheet Extension** so sharing from X, Safari, or GitHub captures in one tap without ever leaving the app.
 
-## Features
-- **1-Tap iOS Share Extension (`ShareCaptureSheet.swift`):** Translucent native bottom sheet rising over X/Safari with instant source detection, 1-tap horizontal Cupboard drawer chips (`Auto` + synced project brains), optional note, and `$0` instant zero-LLM harvest.
-- **Offline-Resilient Queue:** Captures made at a cafe, beach, or airplane queue cleanly in App Group storage (`group.lol.mynexus.shared`) and auto-sync the next time Nexus opens.
-- **4 Synchronized Skins:** Mirrors Web Studio's `Obsidian Nocturne`, `Washi Paper`, `Porcelain Glass`, and `Phosphor Archive` palettes.
-- **1-Tap Copy for Agent / Swipe Actions:** Swipe right on any Stream row to copy a Markdown dossier for Claude/Samantha/Antigravity, swipe left to prune.
+## Highlights
+- **120Hz Metal Liquid Acrylic Pour (`Shared/LiquidPour.metal` + `LiquidPourBackdrop.swift`):** 1:1 port of the web studio's double domain-warped FBM liquid acrylic pour, birefringent thin-film RGB phase retardation (`vec3(0.88, 1.0, 1.14)`), wet-gloss specular sheen, and expanding `u_pulse` capture wave ripple driven by `TimelineView(.animation)` (automatically freezes cleanly under Reduce Motion).
+- **4 Synchronized Visual Worlds:** `Liquid Prism`, `Velvet Pour`, `X Signal` (pure OLED `#000000` timeline + bordered GitHub repo cards + white `Capture` pill), and `Porcelain Glass` (micro-dot alabaster + sapphire glass).
+- **3 Native Spatial Views:**
+  - **Stream:** Custom VisionOS crystal-glass `ScrollView` + `LazyVStack` cards with rubber-banded swipe gestures (swipe right → Copy for Agent, swipe left → Prune), long-press menus, and spring inline dossiers.
+  - **Cupboard:** Glossy refractive 2-column drawer cabinet with recessed thumb-notches, `Dusty · 30d+` drawer, and 1-tap Copy Drawer Context.
+  - **Constellation:** Interactive 2D SwiftUI `Canvas` cubic-Bezier star map with pan/pinch zoom, concentric Drawer anchors, 4-point star Capture nodes, and a floating frosted bottom inspector.
+- **1-Tap iOS Share Extension (`ShareCaptureSheet.swift`):** Translucent smoked/crystal sheet rising over X/Safari/GitHub with zero-latency `@handle` / `owner/repo` preview, 1-tap horizontal Cupboard drawer chips synced via App Group (`group.com.deepbluedodo.nexus`), optional thought, and bulletproof offline queue fallback.
+- **Iridescent Liquid-Orb App Icon:** 1024px Metal-rendered Light, Dark, and Tinted app icon set.
 
-## Build on Your Mac (60 Seconds)
+## Build & Install
 
-1. Install [XcodeGen](https://github.com/yonaskolb/XcodeGen) once:
-   ```bash
-   brew install xcodegen
-   ```
-2. Generate the Xcode project:
-   ```bash
-   cd ios/Nexus
-   xcodegen generate
-   open Nexus.xcodeproj
-   ```
-3. In Xcode:
-   - Select both the **Nexus** and **NexusShareExtension** targets → **Signing & Capabilities** → select your **Apple Developer Team**.
-   - Ensure the **App Groups** capability (`group.lol.mynexus.shared`) is registered under your team (or update the group ID consistently in `project.yml` and `Shared/NexusStore.swift`).
-4. Connect your iPhone and press **⌘R** to install.
-5. Open **Nexus** once → tap the sliders icon → enter `https://www.mynexus.lol` and your `NEXUS_PASSWORD` token → tap **Save**.
-6. Open **X** on your iPhone → tap **Share** on any post → tap **Nexus** (pin it to Favorites in the iOS Share Sheet!).
+```bash
+cd ios/Nexus
+xcodegen generate
+open Nexus.xcodeproj
+```
+
+- Bundle IDs: `com.deepbluedodo.nexus` & `com.deepbluedodo.nexus.share`
+- App Group: `group.com.deepbluedodo.nexus`
+- Team ID: `ZL69STWQHV` (Deep Blue Dodo LLC)

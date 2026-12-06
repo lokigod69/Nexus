@@ -1,10 +1,12 @@
 import Foundation
 
 /// Shared App Group storage bridging the main Nexus iOS app and the Share Extension.
-/// Both targets read the exact same endpoint, password token, skin, cached project
+/// Both targets read the exact same endpoint, password token, visual skin, cached project
 /// drawers (for zero-latency Share Sheet chips), and offline capture queue.
 public final class NexusSharedStore {
-    public static let appGroupID = "group.lol.mynexus.shared"
+    public static let appGroupID = "group.com.deepbluedodo.nexus"
+    public static let defaultBaseURL = "https://nexus.deepbluedodo.com"
+    public static let fallbackBaseURL = "https://nexus.laqy69.workers.dev"
     public static let shared = NexusSharedStore()
 
     private let defaults: UserDefaults
@@ -14,6 +16,7 @@ public final class NexusSharedStore {
         static let token = "nexus.token"
         static let skin = "nexus.skin"
         static let cachedProjects = "nexus.cachedProjects"
+        static let cachedCaptures = "nexus.cachedCaptures"
         static let offlineQueue = "nexus.offlineQueue"
     }
 
@@ -24,17 +27,22 @@ public final class NexusSharedStore {
     public var baseURL: String {
         get {
             let stored = defaults.string(forKey: Key.baseURL)?.trimmingCharacters(in: .whitespacesAndNewlines)
-            return (stored?.isEmpty == false ? stored! : "https://nexus.deepbluedodo.com")
+            return (stored?.isEmpty == false ? stored! : Self.defaultBaseURL)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         }
         set {
-            defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Key.baseURL)
+            let clean = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            defaults.set(clean.isEmpty ? Self.defaultBaseURL : clean, forKey: Key.baseURL)
         }
     }
 
     public var token: String {
         get { defaults.string(forKey: Key.token) ?? "" }
         set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Key.token) }
+    }
+
+    public var hasCredentials: Bool {
+        !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var skin: NexusSkin {
@@ -55,6 +63,18 @@ public final class NexusSharedStore {
         set {
             if let data = try? JSONEncoder().encode(newValue) {
                 defaults.set(data, forKey: Key.cachedProjects)
+            }
+        }
+    }
+
+    public var cachedCaptures: [Capture] {
+        get {
+            guard let data = defaults.data(forKey: Key.cachedCaptures) else { return [] }
+            return (try? JSONDecoder().decode([Capture].self, from: data)) ?? []
+        }
+        set {
+            if let data = try? JSONEncoder().encode(Array(newValue.prefix(80))) {
+                defaults.set(data, forKey: Key.cachedCaptures)
             }
         }
     }

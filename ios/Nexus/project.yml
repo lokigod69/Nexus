@@ -1,6 +1,6 @@
 name: Nexus
 options:
-  bundleIdPrefix: lol.mynexus
+  bundleIdPrefix: com.deepbluedodo
   deploymentTarget:
     iOS: "17.0"
   xcodeVersion: "16.0"
@@ -9,9 +9,12 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "3.0.0"
+    MARKETING_VERSION: "3.5.0"
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: "" # Set your Apple Developer Team ID in Xcode Signing & Capabilities
+    DEVELOPMENT_TEAM: "ZL69STWQHV"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
 
 targets:
   Nexus:
@@ -20,16 +23,25 @@ targets:
     sources:
       - path: App
       - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.deepbluedodo.nexus
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
     entitlements:
       path: App/Nexus.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.lol.mynexus.shared
+          - group.com.deepbluedodo.nexus
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Nexus
-        UILaunchScreen: {}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIRequiresFullScreen: true
+        UILaunchScreen:
+          UIColorName: ""
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -45,19 +57,28 @@ targets:
     sources:
       - path: ShareExtension
       - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.deepbluedodo.nexus.share
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        ENABLE_DEBUG_DYLIB: NO
     entitlements:
       path: ShareExtension/NexusShareExtension.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.lol.mynexus.shared
+          - group.com.deepbluedodo.nexus
     info:
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: Nexus
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
               NSExtensionActivationSupportsText: true
