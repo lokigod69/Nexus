@@ -513,7 +513,7 @@ struct ConstellationView: View {
             }
         }
         .padding(16)
-        .crystalSurface(skin: skin, cornerRadius: 22, elevated: true)
+        .crystalSurface(skin: skin, cornerRadius: 22, elevated: true, liveBlur: true)
     }
 
     private func inspectorActionButton(

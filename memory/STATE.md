@@ -6,7 +6,7 @@ Nexus v3.5 is the liquid-glass capture studio, visual Cupboard, and 2D Constella
 
 ## Live in production right now (verified 2026-12-07)
 - **Cloudflare Workers:** `https://nexus.deepbluedodo.com` (custom domain bound to Worker `nexus`, fallback `https://nexus.laqy69.workers.dev`, deployed via `@opennextjs/cloudflare`, password gate verified `401` unauth / `200` auth).
-- **Cloudflare D1:** `nexus-db` (`277ca961-5f9b-4275-bb75-15fa8e8f060a`, APAC) — 22 project brains synced; legacy July test note (`Test signal number 2`) wiped for a clean fresh start. Local dev/acceptance continues using SQLite via `NEXUS_LOCAL_DB=1`.
+- **Cloudflare D1:** `nexus-db` (`277ca961-5f9b-4275-bb75-15fa8e8f060a`, APAC) — cleaned to 0 stale legacy project drawers so Cupboard shows only `Unsorted`, `General`, `Dusty · 30d+` until active projects are added via iOS `+ Drawer` or `PUT /api/projects`. Local dev/acceptance continues using SQLite via `NEXUS_LOCAL_DB=1`.
 - **Secrets synced to Cloudflare Worker:** `NEXUS_PASSWORD`, `OPENROUTER_KEY`, `OPENAI_API_KEY`, `FIRECRAWL_API_KEY`.
 - **4 Primed Non-Basic Visual Worlds (`OpenRunde` self-hosted typography, 0px layout shift):**
   1. **Liquid Prism (`prism`, default):** Live WebGL2/GLSL ES 3.00 color-expressionist pastel acrylic pour + birefringent thin-film interference (`LiquidPourCanvas.tsx`) swirling behind glossy VisionOS crystal-glass panels, rippling on capture.

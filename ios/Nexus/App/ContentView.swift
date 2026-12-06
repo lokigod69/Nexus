@@ -35,6 +35,10 @@ struct ContentView: View {
     @State private var selectedCapture: Capture?
     @State private var selectedDrawerSlug: String?
     @State private var settingsOpen = ProcessInfo.processInfo.arguments.contains("--open-settings")
+    @State private var addDrawerOpen = false
+    @State private var newDrawerName = ""
+    @State private var newDrawerDescription = ""
+    @State private var savingDrawer = false
     @State private var digesting = false
     @State private var toastMessage: String?
     @State private var errorMessage: String?
@@ -61,11 +65,13 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            // Real 120Hz Metal Liquid Acrylic Pour / Velvet Pour / X OLED / Porcelain micro-dot backdrop
+            // Thermal-optimized quarter-res Metal Liquid Pour / Velvet Pour / X OLED / Porcelain backdrop
+            // Pauses automatically while any modal sheet is presented so two Metal views never run at once.
             LiquidPourBackdrop(
                 skin: skin,
                 pulseTrigger: capturePulse,
-                pointerNormalized: liquidPointer
+                pointerNormalized: liquidPointer,
+                isPaused: settingsOpen || selectedCapture != nil || addDrawerOpen
             )
 
             VStack(spacing: 0) {
@@ -143,6 +149,10 @@ struct ContentView: View {
             }
             .preferredColorScheme(skin.colorScheme)
         }
+        .sheet(isPresented: $addDrawerOpen) {
+            addDrawerSheet
+                .preferredColorScheme(skin.colorScheme)
+        }
         .sheet(item: $selectedCapture) { item in
             CaptureDetailSheet(
                 capture: item,
@@ -186,8 +196,8 @@ struct ContentView: View {
     }
 
     private var floatingCrystalHeader: some View {
-        HStack(spacing: 8) {
-            // Left: Living Iridescent Pearl Emblem (taps back to Stream; matches mobile StudioHeader)
+        HStack(spacing: 10) {
+            // Left: Standalone gleaming pearl orb directly on the canvas (zero box-in-box clutter)
             Button {
                 withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
                     tab = .stream
@@ -195,38 +205,37 @@ struct ContentView: View {
                 }
                 selectionPulse += 1
             } label: {
-                skin.brandOrb(size: 24)
-                    .padding(.leading, 2)
+                skin.brandOrb(size: 26)
+                    .frame(width: 34, height: 34)
             }
             .buttonStyle(TactilePressStyle())
             .accessibilityLabel("Nexus — Stream")
 
             Spacer(minLength: 4)
 
-            // Center: 3-Tab Glass Pill Switcher (strictly single-line, zero wrapping)
+            // Center: Single clean floating segmented glass pill (no outer wrapper bar!)
             HStack(spacing: 2) {
                 ForEach(MobileTab.allCases, id: \.self) { t in
                     let active = tab == t
                     Button {
-                        withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
+                        withAnimation(.spring(duration: 0.32, bounce: 0.12)) {
                             tab = t
                             if t != .cupboard { selectedDrawerSlug = nil }
                         }
                         selectionPulse += 1
                     } label: {
                         Text(t.rawValue)
-                            .font(.system(size: 13, weight: active ? .semibold : .medium))
+                            .font(.system(size: 13.5, weight: active ? .semibold : .medium))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                             .foregroundStyle(active ? skin.ink : skin.inkSecondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6.5)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 7)
                             .background {
                                 if active {
                                     Capsule()
                                         .fill(skin.elevated)
-                                        .overlay(Capsule().stroke(skin.specularStroke, lineWidth: 0.8))
-                                        .shadow(color: skin.ambientShadowColor, radius: 5, y: 2)
+                                        .shadow(color: skin.ambientShadowColor.opacity(0.6), radius: 4, y: 1.5)
                                         .matchedGeometryEffect(id: "studio-tab-pill", in: navNamespace)
                                 }
                             }
@@ -234,35 +243,33 @@ struct ContentView: View {
                     .buttonStyle(TactilePressStyle())
                 }
             }
-            .padding(3)
-            .background(skin.elevated.opacity(0.45), in: Capsule())
-            .overlay(Capsule().stroke(skin.line.opacity(0.75), lineWidth: 0.7))
+            .padding(3.5)
+            .crystalSurface(skin: skin, cornerRadius: 999)
 
             Spacer(minLength: 4)
 
-            // Right: Compact Digest Badge + Settings
-            HStack(spacing: 6) {
+            // Right: Clean borderless action icons directly on the canvas
+            HStack(spacing: 4) {
                 if unsortedCount > 0 {
                     Button {
                         Task { await runDigest() }
                     } label: {
-                        HStack(spacing: 3.5) {
+                        HStack(spacing: 3) {
                             Image(systemName: "sparkles")
-                                .font(.system(size: 10.5, weight: .semibold))
+                                .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(skin.accent)
                             Text(digesting ? "…" : "\(unsortedCount)")
-                                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                                .font(.system(size: 12.5, weight: .bold, design: .monospaced))
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(skin.ink)
                         }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(skin.elevated.opacity(0.85), in: Capsule())
-                        .overlay(Capsule().stroke(skin.lineStrong, lineWidth: 0.75))
+                        .padding(.horizontal, 6)
+                        .frame(height: 34)
                     }
                     .buttonStyle(TactilePressStyle())
                     .disabled(digesting)
+                    .accessibilityLabel("Tidy \(unsortedCount) unsorted captures")
                 }
 
                 Button {
@@ -270,20 +277,17 @@ struct ContentView: View {
                     selectionPulse += 1
                 } label: {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 13.5, weight: .medium))
-                        .foregroundStyle(skin.inkSecondary)
-                        .frame(width: 31, height: 31)
-                        .background(skin.elevated.opacity(0.65), in: Circle())
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(skin.ink)
+                        .frame(width: 34, height: 34)
                 }
                 .buttonStyle(TactilePressStyle())
+                .accessibilityLabel("Studio Settings")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .crystalSurface(skin: skin, cornerRadius: 999)
-        .padding(.horizontal, 14)
-        .padding(.top, 6)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
     }
 
     private var xSignalHeader: some View {
@@ -645,17 +649,40 @@ struct ContentView: View {
     }
 
     private var drawerCabinetGrid: some View {
-        let totalDrawers = projects.count + 3 // Unsorted + projects + General + Dusty
+        let totalDrawers = projects.count + 3 // Unsorted + custom projects + General + Dusty
         return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("The Cupboard")
-                    .font(skin.displayFont(size: 30, weight: .bold))
-                    .tracking(-0.7)
-                    .foregroundStyle(skin.ink)
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("The Cupboard")
+                        .font(skin.displayFont(size: 30, weight: .bold))
+                        .tracking(-0.7)
+                        .foregroundStyle(skin.ink)
 
-                Text("\(totalDrawers) drawers · \(activeCaptures.count) captures · \(unsortedCount) unsorted")
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(skin.inkSecondary)
+                    Text("\(totalDrawers) drawers · \(activeCaptures.count) captures · \(unsortedCount) unsorted")
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(skin.inkSecondary)
+                }
+
+                Spacer()
+
+                Button {
+                    newDrawerName = ""
+                    newDrawerDescription = ""
+                    addDrawerOpen = true
+                    selectionPulse += 1
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12, weight: .bold))
+                        Text("Drawer")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(skin.ink)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7.5)
+                    .crystalSurface(skin: skin, cornerRadius: 999)
+                }
+                .buttonStyle(TactilePressStyle())
             }
             .padding(.horizontal, 4)
 
@@ -677,10 +704,17 @@ struct ContentView: View {
                         slug: p.slug,
                         title: p.name,
                         items: capturesInDrawer(p.slug),
-                        subtitleFallback: p.description.isEmpty ? "Quiet archival drawer" : p.description,
+                        subtitleFallback: p.description.isEmpty ? "Quiet project drawer" : p.description,
                         accentDot: false,
                         isDusty: false
                     )
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            Task { await removeProjectDrawer(slug: p.slug) }
+                        } label: {
+                            Label("Remove Drawer", systemImage: "trash")
+                        }
+                    }
                 }
 
                 drawerTile(
@@ -702,6 +736,86 @@ struct ContentView: View {
                 )
             }
         }
+    }
+
+    private var addDrawerSheet: some View {
+        let canAdd = !newDrawerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !savingDrawer
+        return ZStack {
+            LiquidPourBackdrop(skin: skin)
+
+            VStack(alignment: .leading, spacing: 18) {
+                HStack {
+                    Button("Cancel") { addDrawerOpen = false }
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(skin.inkSecondary)
+
+                    Spacer()
+
+                    Text("New Drawer")
+                        .font(skin.displayFont(size: 17, weight: .bold))
+                        .foregroundStyle(skin.ink)
+
+                    Spacer()
+
+                    Button {
+                        Task { await createProjectDrawer() }
+                    } label: {
+                        Text(savingDrawer ? "Adding…" : "Add")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(skin.accentInk)
+                            .padding(.horizontal, 15)
+                            .padding(.vertical, 7)
+                            .background(skin.accent, in: Capsule())
+                    }
+                    .disabled(!canAdd)
+                    .opacity(canAdd ? 1 : 0.45)
+                }
+
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("PROJECT NAME")
+                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(skin.inkMuted)
+                        TextField("e.g. Samantha, Animal Studio", text: $newDrawerName)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(skin.ink)
+                            .tint(skin.accent)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(skin.elevated.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(skin.line, lineWidth: 0.9))
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("SHORT NOTE (OPTIONAL)")
+                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(skin.inkMuted)
+                        TextField("What belongs in this drawer?", text: $newDrawerDescription)
+                            .font(.system(size: 15))
+                            .foregroundStyle(skin.ink)
+                            .tint(skin.accent)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(skin.elevated.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(skin.line, lineWidth: 0.9))
+                    }
+                }
+                .padding(16)
+                .crystalSurface(skin: skin, cornerRadius: 20)
+
+                Text("Synced immediately to Cloudflare D1 and your iOS Share Sheet drawer chips. Long-press any custom drawer to remove it.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(skin.inkMuted)
+                    .padding(.horizontal, 4)
+
+                Spacer()
+            }
+            .padding(20)
+        }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 
     private func drawerDetailContent(slug: String) -> some View {
@@ -1117,6 +1231,78 @@ struct ContentView: View {
     private func replaceCapture(_ next: Capture) {
         if let idx = captures.firstIndex(where: { $0.id == next.id }) {
             captures[idx] = next
+        }
+    }
+
+    private func createProjectDrawer() async {
+        let cleanName = newDrawerName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty else { return }
+        let slug = cleanName
+            .lowercased()
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        guard !slug.isEmpty, slug != "general", slug != "unsorted", slug != "dusty" else {
+            showToast("Choose a unique project name")
+            return
+        }
+        if projects.contains(where: { $0.slug == slug }) {
+            addDrawerOpen = false
+            showToast("\(cleanName) already exists")
+            return
+        }
+
+        savingDrawer = true
+        defer { savingDrawer = false }
+
+        let nextProject = BrainProject(
+            slug: slug,
+            name: cleanName,
+            path: "~/Projects/\(slug)",
+            description: newDrawerDescription.trimmingCharacters(in: .whitespacesAndNewlines),
+            syncedAt: Int(Date().timeIntervalSince1970)
+        )
+        let updated = projects + [nextProject]
+
+        if NexusDemoFixtures.isEnabled {
+            withAnimation(.spring(duration: 0.32, bounce: 0.12)) {
+                projects = updated
+            }
+            addDrawerOpen = false
+            capturePulse += 1
+            showToast("Added \(cleanName)")
+            return
+        }
+
+        do {
+            _ = try await NexusClient.shared.syncProjects(updated)
+            withAnimation(.spring(duration: 0.32, bounce: 0.12)) {
+                projects = updated
+            }
+            addDrawerOpen = false
+            capturePulse += 1
+            showToast("Added \(cleanName) drawer")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func removeProjectDrawer(slug: String) async {
+        let updated = projects.filter { $0.slug != slug }
+        if NexusDemoFixtures.isEnabled {
+            withAnimation(.spring(duration: 0.32, bounce: 0.12)) {
+                projects = updated
+            }
+            showToast("Removed drawer")
+            return
+        }
+        do {
+            _ = try await NexusClient.shared.syncProjects(updated)
+            withAnimation(.spring(duration: 0.32, bounce: 0.12)) {
+                projects = updated
+            }
+            showToast("Removed drawer")
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }

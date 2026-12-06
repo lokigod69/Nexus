@@ -87,6 +87,31 @@ public final class NexusClient {
         return res.projects
     }
 
+    /// Replace the Cupboard drawer registry on Cloudflare D1 + App Group cache.
+    @discardableResult
+    public func syncProjects(_ projects: [BrainProject]) async throws -> Int {
+        struct Item: Encodable {
+            let slug: String
+            let name: String
+            let path: String
+            let description: String
+        }
+        struct Body: Encodable { let projects: [Item] }
+        struct Res: Decodable { let count: Int }
+
+        let body = Body(projects: projects.map {
+            Item(slug: $0.slug, name: $0.name, path: $0.path, description: $0.description)
+        })
+        let req = try makeRequest(
+            path: "/api/projects",
+            method: "PUT",
+            body: try JSONEncoder().encode(body)
+        )
+        let res: Res = try await send(req)
+        NexusSharedStore.shared.cachedProjects = projects
+        return res.count
+    }
+
     /// Instant capture (0 LLM tokens by default) + immediate free server harvest.
     @discardableResult
     public func createCapture(

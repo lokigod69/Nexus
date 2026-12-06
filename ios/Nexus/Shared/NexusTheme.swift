@@ -373,7 +373,7 @@ public enum NexusSkin: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-// MARK: - VisionOS-Grade Crystal Glass Card Modifier
+// MARK: - Optical Crystal Glass Card Modifier (Zero-Blur-Thrash 120Hz Compositing)
 
 public struct CrystalSurfaceModifier: ViewModifier {
     let skin: NexusSkin
@@ -381,6 +381,7 @@ public struct CrystalSurfaceModifier: ViewModifier {
     let elevated: Bool
     let isDusty: Bool
     let highlightAccent: Bool
+    let liveBlur: Bool
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -391,33 +392,59 @@ public struct CrystalSurfaceModifier: ViewModifier {
             if reduceTransparency {
                 return skin.isDark ? Color(hex: 0x121320) : Color.white
             }
-            return elevated ? skin.elevated : skin.surface
+            switch skin {
+            case .prism:
+                return elevated ? Color.white.opacity(0.86) : Color.white.opacity(0.68)
+            case .velvet:
+                return elevated ? Color(hex: 0x181A2C, alpha: 0.80) : Color(hex: 0x111322, alpha: 0.68)
+            case .x:
+                return elevated ? skin.elevated : Color(hex: 0x06070A)
+            case .porcelain:
+                return elevated ? Color.white : Color.white.opacity(0.90)
+            }
         }()
 
         content
             .background {
                 if skin == .x {
-                    shape.fill(elevated ? skin.elevated : Color(hex: 0x06070A))
-                } else if reduceTransparency {
                     shape.fill(fillTint)
-                } else {
+                } else if liveBlur && !reduceTransparency {
                     shape
                         .fill(.ultraThinMaterial)
-                        .overlay(shape.fill(fillTint))
+                        .overlay(shape.fill(fillTint.opacity(0.68)))
+                } else {
+                    // Single-pass GPU-composited translucent crystal glass with overhead gloss sheen
+                    // (zero live CAFilter Gaussian blur thrash on scrolling cards -> locked 120Hz & cool phone)
+                    ZStack {
+                        shape.fill(fillTint)
+                        if skin.isLiquid && !reduceTransparency {
+                            shape.fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(skin.isDark ? 0.11 : 0.42),
+                                        Color.clear,
+                                        skin.accent.opacity(skin.isDark ? 0.04 : 0.025),
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        }
+                    }
                 }
             }
             .overlay {
                 if highlightAccent {
-                    shape.strokeBorder(skin.accent.opacity(0.75), lineWidth: 1.25)
+                    shape.strokeBorder(skin.accent.opacity(0.78), lineWidth: 1.25)
                 } else {
                     shape.strokeBorder(skin.specularStroke, lineWidth: skin == .x ? 0.9 : 1.0)
                 }
             }
             .shadow(
-                color: skin == .x ? .clear : skin.ambientShadowColor,
-                radius: elevated ? 20 : 14,
+                color: skin == .x ? .clear : skin.ambientShadowColor.opacity(0.75),
+                radius: elevated ? 12 : 7,
                 x: 0,
-                y: elevated ? 10 : 6
+                y: elevated ? 6 : 3
             )
     }
 }
@@ -428,7 +455,8 @@ public extension View {
         cornerRadius: CGFloat? = nil,
         elevated: Bool = false,
         isDusty: Bool = false,
-        highlightAccent: Bool = false
+        highlightAccent: Bool = false,
+        liveBlur: Bool = false
     ) -> some View {
         modifier(
             CrystalSurfaceModifier(
@@ -436,7 +464,8 @@ public extension View {
                 cornerRadius: cornerRadius ?? skin.cardRadius,
                 elevated: elevated,
                 isDusty: isDusty,
-                highlightAccent: highlightAccent
+                highlightAccent: highlightAccent,
+                liveBlur: liveBlur
             )
         )
     }
