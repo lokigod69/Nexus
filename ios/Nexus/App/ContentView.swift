@@ -1063,9 +1063,26 @@ struct ContentView: View {
         do {
             async let c = NexusClient.shared.listCaptures(status: "all", limit: 140)
             async let p = NexusClient.shared.listProjects()
-            captures = try await c
+            let loadedCaptures = try await c
+            captures = loadedCaptures
             projects = try await p
             loading = false
+
+            // Silently finish harvesting any unharvested URL captures (e.g. just shared from X)
+            let unharvested = loadedCaptures
+                .filter { $0.kind == "url" && $0.meta?.harvestedAt == nil && $0.status != "archived" }
+                .prefix(5)
+            for item in unharvested {
+                Task {
+                    if let harvested = try? await NexusClient.shared.harvest(id: item.id) {
+                        await MainActor.run {
+                            withAnimation(.spring(duration: 0.3, bounce: 0.1)) {
+                                replaceCapture(harvested)
+                            }
+                        }
+                    }
+                }
+            }
         } catch {
             loading = false
             errorMessage = error.localizedDescription
@@ -1112,17 +1129,69 @@ struct ContentView: View {
             return
         }
 
+        // Optimistic immediate row insertion (0ms perceived latency)
+        let tempId = "optimistic-\(UUID().uuidString)"
+        let nowSec = Int(Date().timeIntervalSince1970)
+        let isLink = trimmed.lowercased().hasPrefix("http://") || trimmed.lowercased().hasPrefix("https://")
+        let optimistic = Capture(
+            id: tempId,
+            kind: isLink ? "url" : "text",
+            content: trimmed,
+            url: isLink ? trimmed : nil,
+            title: nil,
+            summary: nil,
+            takeaway: nil,
+            tags: [],
+            suggestedProject: nil,
+            suggestedReason: nil,
+            projects: [],
+            status: "inbox",
+            enrichStatus: autoAI ? "pending" : "skipped",
+            extract: nil,
+            source: isLink ? URL(string: trimmed)?.host?.replacingOccurrences(of: "www.", with: "") : nil,
+            author: nil,
+            ogImage: nil,
+            meta: nil,
+            createdAt: nowSec,
+            touchedAt: nowSec,
+            routedAt: nil,
+            deliveredAt: nil
+        )
+        withAnimation(.spring(duration: 0.32, bounce: 0.14)) {
+            captures.insert(optimistic, at: 0)
+        }
+
         do {
             let created = try await NexusClient.shared.createCapture(
                 content: trimmed,
                 skipEnrich: !autoAI,
-                triggerHarvest: true
+                triggerHarvest: false
             )
-            withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
-                captures.insert(created, at: 0)
+            withAnimation(.spring(duration: 0.28, bounce: 0.1)) {
+                if let idx = captures.firstIndex(where: { $0.id == tempId }) {
+                    captures[idx] = created
+                } else {
+                    captures.insert(created, at: 0)
+                }
             }
-            showToast(autoAI ? "Captured & enriched" : "Captured · 0 tokens")
+            showToast(autoAI ? "Captured & enriching…" : "Captured · 0 tokens")
+
+            // Non-blocking background harvest updates title/author/stars cleanly in place
+            if created.kind == "url" {
+                Task {
+                    if let harvested = try? await NexusClient.shared.harvest(id: created.id) {
+                        await MainActor.run {
+                            withAnimation(.spring(duration: 0.3, bounce: 0.1)) {
+                                replaceCapture(harvested)
+                            }
+                        }
+                    }
+                }
+            }
         } catch {
+            withAnimation(.spring(duration: 0.25, bounce: 0)) {
+                captures.removeAll { $0.id == tempId }
+            }
             NexusSharedStore.shared.enqueueOffline(QueuedCapture(content: trimmed, note: nil, projects: []))
             showToast("Queued offline — will sync automatically")
         }

@@ -18,6 +18,16 @@ public enum NexusAPIError: LocalizedError {
 public final class NexusClient {
     public static let shared = NexusClient()
     private let session: URLSession
+    private let fastSession: URLSession
+    private lazy var backgroundHarvestSession: URLSession = {
+        let cfg = URLSessionConfiguration.background(withIdentifier: "com.deepbluedodo.nexus.bg.harvest")
+        cfg.sharedContainerIdentifier = NexusSharedStore.appGroupID
+        cfg.isDiscretionary = false
+        cfg.sessionSendsLaunchEvents = false
+        cfg.timeoutIntervalForRequest = 30
+        cfg.timeoutIntervalForResource = 60
+        return URLSession(configuration: cfg)
+    }()
 
     private init() {
         let cfg = URLSessionConfiguration.default
@@ -25,6 +35,14 @@ public final class NexusClient {
         cfg.timeoutIntervalForResource = 28
         cfg.waitsForConnectivity = false
         self.session = URLSession(configuration: cfg)
+
+        // Tight-timeout session for instant Share Sheet capture (~130ms on Cloudflare edge;
+        // falls back cleanly to App Group offline queue if cellular stalls > 2.5s).
+        let fastCfg = URLSessionConfiguration.default
+        fastCfg.timeoutIntervalForRequest = 2.5
+        fastCfg.timeoutIntervalForResource = 3.2
+        fastCfg.waitsForConnectivity = false
+        self.fastSession = URLSession(configuration: fastCfg)
     }
 
     private func makeRequest(
@@ -51,8 +69,8 @@ public final class NexusClient {
         return req
     }
 
-    private func send<T: Decodable>(_ req: URLRequest) async throws -> T {
-        let (data, response) = try await session.data(for: req)
+    private func send<T: Decodable>(_ req: URLRequest, using customSession: URLSession? = nil) async throws -> T {
+        let (data, response) = try await (customSession ?? session).data(for: req)
         guard let http = response as? HTTPURLResponse else {
             throw NexusAPIError.serverError(0, "No HTTP response")
         }
@@ -112,14 +130,77 @@ public final class NexusClient {
         return res.count
     }
 
-    /// Instant capture (0 LLM tokens by default) + immediate free server harvest.
+    /// Ultra-fast Share Extension capture (~150ms): inserts into D1 immediately, then hands
+    /// X/GitHub scraping off to iOS `nsurlsessiond` via a background `URLSession` upload task so
+    /// the Share Sheet closes instantly while harvesting finishes in the background.
+    @discardableResult
+    public func createCaptureInstant(
+        content: String,
+        note: String? = nil,
+        projects: [String] = [],
+        skipEnrich: Bool = true
+    ) async throws -> Capture {
+        struct Body: Encodable {
+            let content: String
+            let skipEnrich: Bool
+            let note: String?
+            let projects: [String]?
+        }
+        struct Res: Decodable { let capture: Capture }
+
+        let payload = Body(
+            content: content,
+            skipEnrich: skipEnrich,
+            note: (note?.isEmpty == false) ? note : nil,
+            projects: projects.isEmpty ? nil : projects
+        )
+        let req = try makeRequest(
+            path: "/api/captures",
+            method: "POST",
+            body: try JSONEncoder().encode(payload)
+        )
+        let res: Res = try await send(req, using: fastSession)
+        let created = res.capture
+
+        if created.kind == "url" {
+            scheduleBackgroundHarvest(id: created.id)
+        }
+        return created
+    }
+
+    /// Hands `/api/captures/<id>/harvest` to iOS system `nsurlsessiond` so scraping finishes
+    /// reliably even after the Share Sheet Extension immediately dismisses.
+    public func scheduleBackgroundHarvest(id: String) {
+        guard var req = try? makeRequest(path: "/api/captures/\(id)/harvest", method: "POST") else {
+            return
+        }
+        req.httpBody = nil
+
+        if let groupDir = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: NexusSharedStore.appGroupID
+        ) {
+            let payloadURL = groupDir.appendingPathComponent("harvest-\(id).json")
+            if (try? Data("{}".utf8).write(to: payloadURL, options: .atomic)) != nil {
+                let task = backgroundHarvestSession.uploadTask(with: req, fromFile: payloadURL)
+                task.resume()
+                return
+            }
+        }
+
+        // Fallback for non-sandboxed environments (e.g., previews)
+        Task.detached(priority: .utility) {
+            _ = try? await self.harvest(id: id)
+        }
+    }
+
+    /// Instant capture (0 LLM tokens by default) + optional server harvest.
     @discardableResult
     public func createCapture(
         content: String,
         note: String? = nil,
         projects: [String] = [],
         skipEnrich: Bool = true,
-        triggerHarvest: Bool = true
+        triggerHarvest: Bool = false
     ) async throws -> Capture {
         struct Body: Encodable {
             let content: String
@@ -217,13 +298,16 @@ public final class NexusClient {
         var flushed = 0
         for item in queued {
             do {
-                _ = try await createCapture(
+                let created = try await createCapture(
                     content: item.content,
                     note: item.note,
                     projects: item.projects,
                     skipEnrich: true,
-                    triggerHarvest: true
+                    triggerHarvest: false
                 )
+                if created.kind == "url" {
+                    scheduleBackgroundHarvest(id: created.id)
+                }
                 NexusSharedStore.shared.removeOffline(id: item.id)
                 flushed += 1
             } catch {

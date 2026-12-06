@@ -365,25 +365,25 @@ struct ShareCaptureSheet: View {
         let targetProjects = selectedDrawer == "auto" ? [] : [selectedDrawer]
         let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        // If user hasn't pasted token yet or network fails, seamlessly preserve in App Group offline queue
+        // If user hasn't pasted token yet or network stalls, seamlessly preserve in App Group offline queue
         guard NexusSharedStore.shared.hasCredentials else {
-            enqueueAndFinish(content: content, note: cleanNote, projects: targetProjects, reason: "Queued in App Group — open Nexus Settings to paste token.")
+            enqueueAndFinish(content: content, note: cleanNote, projects: targetProjects, reason: "Queued in App Group — paste token in Nexus Settings.")
             return
         }
 
         do {
-            _ = try await NexusClient.shared.createCapture(
+            // Sub-300ms D1 insert + non-blocking background URLSession harvest (zero 10s wait!)
+            _ = try await NexusClient.shared.createCaptureInstant(
                 content: content,
                 note: cleanNote.isEmpty ? nil : cleanNote,
                 projects: targetProjects,
-                skipEnrich: true,
-                triggerHarvest: true
+                skipEnrich: true
             )
-            withAnimation(.spring(duration: 0.3, bounce: 0.14)) {
+            withAnimation(.spring(duration: 0.22, bounce: 0.14)) {
                 phase = .saved
             }
             successTick += 1
-            try? await Task.sleep(nanoseconds: 420_000_000)
+            try? await Task.sleep(nanoseconds: 180_000_000)
             dismissWithSpring(cancel: false)
         } catch {
             enqueueAndFinish(content: content, note: cleanNote, projects: targetProjects, reason: "Saved offline — syncs automatically when Nexus opens.")
@@ -394,13 +394,13 @@ struct ShareCaptureSheet: View {
         NexusSharedStore.shared.enqueueOffline(
             QueuedCapture(content: content, note: note.isEmpty ? nil : note, projects: projects)
         )
-        withAnimation(.spring(duration: 0.3, bounce: 0.14)) {
+        withAnimation(.spring(duration: 0.24, bounce: 0.14)) {
             phase = .queuedOffline
             statusBanner = reason
         }
         successTick += 1
         Task {
-            try? await Task.sleep(nanoseconds: 820_000_000)
+            try? await Task.sleep(nanoseconds: 450_000_000)
             await MainActor.run {
                 dismissWithSpring(cancel: false)
             }
