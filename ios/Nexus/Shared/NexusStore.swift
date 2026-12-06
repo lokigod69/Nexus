@@ -24,7 +24,7 @@ public final class NexusSharedStore {
     public var baseURL: String {
         get {
             let stored = defaults.string(forKey: Key.baseURL)?.trimmingCharacters(in: .whitespacesAndNewlines)
-            return (stored?.isEmpty == false ? stored! : "https://nexus.laqy69.workers.dev")
+            return (stored?.isEmpty == false ? stored! : "https://nexus.deepbluedodo.com")
                 .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         }
         set {

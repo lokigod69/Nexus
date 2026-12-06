@@ -5,11 +5,11 @@ description: Query, search, and capture from the user's personal Nexus inbox and
 
 # Nexus — Personal Capture & Cupboard Bridge
 
-Nexus (`https://nexus.laqy69.workers.dev`, Cloudflare Workers + D1) is the user's liquid-glass capture front-door for X posts, GitHub repositories, reading links, vocab walls, and quick thoughts.
+Nexus (`https://nexus.deepbluedodo.com`, Cloudflare Workers + D1) is the user's liquid-glass capture front-door for X posts, GitHub repositories, reading links, vocab walls, and quick thoughts.
 
 ## Quick Commands (Zero Dependencies)
 
-Run the lightweight CLI shipped in `D:\CODING\Nexus\scripts\nexus-cli.mjs`. It reads `NEXUS_URL` and `NEXUS_TOKEN` from the environment (pass `--url https://nexus.laqy69.workers.dev` if `NEXUS_URL` still points elsewhere):
+Run the lightweight CLI shipped in `D:\CODING\Nexus\scripts\nexus-cli.mjs`. It reads `NEXUS_URL` and `NEXUS_TOKEN` from the environment (pass `--url https://nexus.deepbluedodo.com` if `NEXUS_URL` still points elsewhere):
 
 ```bash
 # Search captures (returns clean Markdown dossiers with URLs, GitHub stats, extracts, and takeaways)
@@ -31,7 +31,7 @@ node D:/CODING/Nexus/scripts/nexus-cli.mjs capture "https://github.com/owner/rep
 ## Direct HTTP Context Drop (For Samantha & Automated Tools)
 
 ```http
-GET https://nexus.laqy69.workers.dev/api/context?q=shaders&recent=8&format=markdown
+GET https://nexus.deepbluedodo.com/api/context?q=shaders&recent=8&format=markdown
 x-nexus-token: <NEXUS_TOKEN>
 ```
 
@@ -42,5 +42,5 @@ Supported query parameters: `q`, `project`, `tag`, `status` (`all` default), `re
 Tidy unsorted captures for \$0 cloud tokens whenever local Ollama is running:
 
 ```bash
-node D:/CODING/Nexus/scripts/nexus-digest.mjs --url https://nexus.laqy69.workers.dev --limit 20
+node D:/CODING/Nexus/scripts/nexus-digest.mjs --url https://nexus.deepbluedodo.com --limit 20
 ```

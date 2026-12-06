@@ -2,7 +2,7 @@
 Last updated: 2026-12-07
 
 ## Overview
-Next.js 16.5 App Router (TS strict, Tailwind v4) deployed natively on **Cloudflare Workers** (`https://nexus.laqy69.workers.dev`) via `@opennextjs/cloudflare` and backed by **Cloudflare D1** (`nexus-db`), with local SQLite (`NEXUS_LOCAL_DB=1`) for dev/acceptance, paired with a native SwiftUI iOS App + Share Sheet Extension (`ios/Nexus/`), local Ollama batch digester (`scripts/nexus-digest.mjs`), SecondBrainOS pull CLI (`scripts/nexus-pull.mjs`), and universal agent CLI + global Agent Skill (`scripts/nexus-cli.mjs`, `skills/nexus/SKILL.md`).
+Next.js 16.5 App Router (TS strict, Tailwind v4) deployed natively on **Cloudflare Workers** (`https://nexus.deepbluedodo.com`, fallback `https://nexus.laqy69.workers.dev`) via `@opennextjs/cloudflare` and backed by **Cloudflare D1** (`nexus-db`), with local SQLite (`NEXUS_LOCAL_DB=1`) for dev/acceptance, paired with a native SwiftUI iOS App + Share Sheet Extension (`ios/Nexus/`), local Ollama batch digester (`scripts/nexus-digest.mjs`), SecondBrainOS pull CLI (`scripts/nexus-pull.mjs`), and universal agent CLI + global Agent Skill (`scripts/nexus-cli.mjs`, `skills/nexus/SKILL.md`).
 
 ## Key components
 
