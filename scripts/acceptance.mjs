@@ -202,6 +202,43 @@ check('filename pattern nexus-YYYY-MM-DD-*', osRaw.every(f => /^nexus-\d{4}-\d{2
 const pull3 = await api('GET', '/api/pull');
 check('CLI acked everything', pull3?.items?.length === 0);
 
+// --- 10. v3 zero-LLM harvest, context drop, sweep, noosphere & nexus-cli ------
+console.log('# v3 harvest / context / sweep / noosphere');
+const lexNote = (await api('POST', '/api/captures', {
+  content: 'PBR: physically based rendering\nIBL: image based lighting\nSSAO: screen space ambient occlusion\nBRDF: bidirectional reflectance\nTone mapping: HDR to LDR\nRollback netcode: input prediction',
+  skipEnrich: true,
+}))?.capture;
+check('lexicon raw note created', !!lexNote?.id && lexNote.enrichStatus === 'skipped');
+
+const harvested = await api('POST', `/api/captures/${lexNote.id}/harvest`);
+check('harvest returns harvested=true', harvested?.harvested === true);
+check('harvest keeps enrichStatus skipped (0 LLM tokens)', harvested?.capture?.enrichStatus === 'skipped');
+check('harvest detects lexicon sourceType', harvested?.capture?.meta?.sourceType === 'lexicon');
+check('harvest counts terms', harvested?.capture?.meta?.termCount === 6);
+check('harvest adds deterministic lexicon tag', harvested?.capture?.tags?.includes('lexicon'));
+
+const ctxJson = await api('GET', `/api/context?q=SSAO&format=json`);
+check('context JSON matches harvested capture', ctxJson?.count >= 1 && ctxJson?.markdown?.includes('SSAO'));
+const ctxMdRes = await fetch(BASE + '/api/context?q=SSAO&format=markdown');
+const ctxMd = await ctxMdRes.text();
+check('context markdown returns 200 text/markdown', ctxMdRes.status === 200 && ctxMd.includes('# Nexus Context Drop'));
+
+const noo = await api('POST', `/api/captures/${lexNote.id}/noosphere`);
+check('noosphere returns clean payload + markdown', noo?.payload?.source === 'nexus' && typeof noo?.markdown === 'string');
+
+const sweepList = await api('GET', '/api/captures/sweep?days=30');
+check('sweep list returns array', Array.isArray(sweepList?.captures));
+const sweepDo = await api('POST', '/api/captures/sweep', { action: 'archive', ids: [lexNote.id] });
+check('sweep archive affected 1', sweepDo?.affected === 1);
+const lexArchived = (await api('GET', `/api/captures/${lexNote.id}`))?.capture;
+check('swept capture is now archived', lexArchived?.status === 'archived');
+
+const ncli = spawnSync(process.execPath, ['scripts/nexus-cli.mjs', 'find', 'zebra', '--url', BASE], {
+  encoding: 'utf8',
+  env: { ...process.env, NEXUS_TOKEN: '' },
+});
+check('nexus-cli find exits 0 and prints dossier', ncli.status === 0 && ncli.stdout.includes('zebra unicorn'), ncli.stderr?.slice(0, 300));
+
 // --- verdict ---------------------------------------------------------------
 console.log(failures === 0 ? `\nALL PASS (${n} checks)` : `\n${failures}/${n} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

@@ -1,10 +1,5 @@
-import type { Metadata } from 'next';
-import { LibraryScreen } from '@/components/library/LibraryScreen';
-
-export const metadata: Metadata = {
-  title: 'Library — Nexus',
-};
+import { NexusStudio } from '@/components/studio/NexusStudio';
 
 export default function LibraryPage() {
-  return <LibraryScreen />;
+  return <NexusStudio initialView="stream" initialFilter="all" />;
 }

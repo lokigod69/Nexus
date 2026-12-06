@@ -1,18 +1,21 @@
-import { CaptureScreen } from '@/components/capture/CaptureScreen';
+import { NexusStudio } from '@/components/studio/NexusStudio';
 
-// PWA share target (manifest share_target GET) lands here with
-// ?text= / ?url= / ?title= — prefill the capture input.
-export default async function CapturePage({
+type SearchParams = Promise<{ text?: string; url?: string; title?: string }>;
+
+/** Combine URL/share parameters into a clean initial capture string. */
+function buildInitialText(params: { text?: string; url?: string; title?: string }): string {
+  const parts = [params.url, params.text, params.title]
+    .map((p) => (typeof p === 'string' ? p.trim() : ''))
+    .filter(Boolean);
+  return [...new Set(parts)].join('\n');
+}
+
+export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const pick = (v: string | string[] | undefined): string =>
-    typeof v === 'string' ? v : Array.isArray(v) ? (v[0] ?? '') : '';
-
-  // Prefer the shared URL (server detects url-vs-text from the raw paste).
-  const initialText = pick(params.url) || pick(params.text) || pick(params.title);
-
-  return <CaptureScreen initialText={initialText} />;
+  const initialText = buildInitialText(params);
+  return <NexusStudio initialView="stream" initialText={initialText} />;
 }

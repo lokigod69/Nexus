@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCapture, listProjects, updateCapture } from '@/lib/db/queries';
+import {
+  findPotentialDuplicate,
+  getCapture,
+  listProjects,
+  updateCapture,
+} from '@/lib/db/queries';
 import { enrichCapture } from '@/lib/ai/enrich';
 import { scrape } from '@/lib/scraper';
 import type { EnrichRequest, EnrichResponse, ScrapedContent } from '@/types';
@@ -9,12 +14,9 @@ export const maxDuration = 60;
 
 type Params = { params: Promise<{ id: string }> };
 
-/** POST /api/captures/[id]/enrich — scrape (if url) + one AI call.
- *  Optional body { modelId } forces one specific model for this call only.
- *
+/** POST /api/captures/[id]/enrich — scrape (or reuse harvest) + one AI call.
  *  CONTRACT: never 500s on scrape/AI failure. Any failure resolves to
- *  enrichStatus 'failed' with a 200 — the capture must stay routable even
- *  when enrichment dies. Only an unknown id is a genuine 404. */
+ *  enrichStatus 'failed' with a 200 — the capture stays routable. */
 export async function POST(request: NextRequest, { params }: Params) {
   const { id } = await params;
 
@@ -23,7 +25,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = (await request.json()) as EnrichRequest;
     modelId = body?.modelId;
   } catch {
-    // No/empty body is the common case (auto chain) — not an error.
+    // Empty body → auto fallback chain
   }
 
   try {
@@ -32,18 +34,31 @@ export async function POST(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Capture not found' }, { status: 404 });
     }
 
-    // 1. Scrape (URL captures only). Failure is not fatal — enrich from
-    //    the URL/content alone.
+    // 1. Reuse existing harvested extract if already scraped; otherwise scrape fresh.
     let scraped: ScrapedContent | null = null;
     if (capture.kind === 'url' && capture.url) {
-      try {
-        scraped = await scrape(capture.url);
-      } catch (error) {
-        console.warn(`[enrich] scrape failed for ${capture.url}:`, error);
+      if (capture.extract && capture.meta?.harvestedAt) {
+        scraped = {
+          title: capture.title || capture.url,
+          content: capture.extract,
+          description: capture.summary || undefined,
+          url: capture.url,
+          author: capture.author || undefined,
+          ogImage: capture.ogImage || undefined,
+          meta: capture.meta,
+        };
+      } else {
+        try {
+          scraped = await scrape(capture.url);
+        } catch (error) {
+          console.warn(`[enrich] scrape failed for ${capture.url}:`, error);
+        }
       }
     }
 
-    const extract = scraped?.content ? scraped.content.substring(0, 8000) : null;
+    const extract = scraped?.content
+      ? scraped.content.substring(0, 8000)
+      : capture.extract;
 
     // 2. One AI call against the current project registry.
     try {
@@ -63,6 +78,11 @@ export async function POST(request: NextRequest, { params }: Params) {
         modelId
       );
 
+      const dupId = await findPotentialDuplicate({
+        ...capture,
+        title: result.title,
+      });
+
       const updated = await updateCapture(id, {
         title: result.title,
         summary: result.summary || null,
@@ -71,6 +91,15 @@ export async function POST(request: NextRequest, { params }: Params) {
         suggestedProject: result.suggestedProject,
         suggestedReason: result.suggestedReason || null,
         extract,
+        author: scraped?.author || capture.author || null,
+        ogImage: scraped?.ogImage || capture.ogImage || null,
+        meta: {
+          ...capture.meta,
+          ...scraped?.meta,
+          digestedBy: result.modelUsed || modelId || 'auto',
+          digestedAt: Math.floor(Date.now() / 1000),
+          ...(dupId ? { duplicateOf: dupId } : {}),
+        },
         enrichStatus: 'done',
       });
 
@@ -80,15 +109,12 @@ export async function POST(request: NextRequest, { params }: Params) {
       console.error(`[enrich] AI enrichment failed for ${id}:`, error);
       const failed = await updateCapture(id, {
         enrichStatus: 'failed',
-        // Keep whatever the scraper got — still useful for the human.
         ...(extract ? { extract } : {}),
       });
       const response: EnrichResponse = { capture: failed! };
       return NextResponse.json(response);
     }
   } catch (error) {
-    // Last-resort degradation: even unexpected errors must not 500 if the
-    // capture exists — try to mark it failed and return it.
     console.error('POST /api/captures/[id]/enrich failed:', error);
     try {
       const failed = await updateCapture(id, { enrichStatus: 'failed' });

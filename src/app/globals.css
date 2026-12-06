@@ -1,79 +1,241 @@
 @import "tailwindcss";
 
+/* ==================================================================
+   Self-hosted OpenRunde (Rare UI neo-consumer display typography)
+   Locked across every skin → 0px layout shift on instant skin swap.
+   ================================================================== */
+@font-face {
+  font-family: "OpenRunde";
+  src: url("/fonts/OpenRunde-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenRunde";
+  src: url("/fonts/OpenRunde-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenRunde";
+  src: url("/fonts/OpenRunde-Semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenRunde";
+  src: url("/fonts/OpenRunde-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==================================================================
+   Nexus v3.5 — Four Distinct Non-Basic Visual Worlds
+     1. prism     — Liquid Prism (color-expressionist pastel acrylic pour + crystal gloss)
+     2. velvet    — Velvet Pour (midnight oil-over-water iridescence + smoked crystal gloss)
+     3. x         — X Signal (pure OLED #000000 X.com timeline craft)
+     4. porcelain — Porcelain Glass (gallery micro-dot alabaster + sapphire glass)
+   ================================================================== */
+
+:root,
+[data-skin="prism"] {
+  color-scheme: light;
+  --nx-void: #f5f4fb;
+  --nx-surface: rgba(255, 255, 255, 0.56);
+  --nx-elevated: rgba(255, 255, 255, 0.78);
+  --nx-dusty: rgba(244, 240, 252, 0.5);
+  --nx-line: rgba(255, 255, 255, 0.72);
+  --nx-line-strong: rgba(255, 255, 255, 0.94);
+  --nx-ink: #0f1222;
+  --nx-ink-secondary: #3c425c;
+  --nx-ink-muted: #646c8a;
+  --nx-accent: #7c3aed;
+  --nx-accent-strong: #6d28d9;
+  --nx-accent-ink: #ffffff;
+  --nx-accent-glow: rgba(168, 85, 247, 0.24);
+  --nx-accent-soft: rgba(124, 58, 237, 0.11);
+  --nx-danger: #e11d48;
+  --nx-chrome: rgba(255, 255, 255, 0.52);
+  --nx-glass: rgba(255, 255, 255, 0.64);
+  --nx-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(124, 58, 237, 0.06);
+  --nx-shadow-float: 0 22px 54px -20px rgba(48, 32, 96, 0.22), 0 1px 2px rgba(255, 255, 255, 0.75) inset;
+  --nx-shadow-row: 0 16px 38px -18px rgba(72, 42, 138, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 0 0 1px rgba(255, 255, 255, 0.85);
+  --nx-radius-card: 20px;
+  --nx-notch-bg: rgba(255, 255, 255, 0.55);
+  --nx-blur: 28px;
+}
+
+[data-skin="velvet"] {
+  color-scheme: dark;
+  --nx-void: #05050a;
+  --nx-surface: rgba(16, 17, 29, 0.52);
+  --nx-elevated: rgba(26, 28, 46, 0.68);
+  --nx-dusty: rgba(14, 15, 24, 0.42);
+  --nx-line: rgba(255, 255, 255, 0.14);
+  --nx-line-strong: rgba(255, 255, 255, 0.28);
+  --nx-ink: #f7f8fc;
+  --nx-ink-secondary: #bcc2d8;
+  --nx-ink-muted: #848ca8;
+  --nx-accent: #7df3ff;
+  --nx-accent-strong: #a8f8ff;
+  --nx-accent-ink: #07131a;
+  --nx-accent-glow: rgba(125, 243, 255, 0.22);
+  --nx-accent-soft: rgba(232, 155, 255, 0.16);
+  --nx-danger: #fb7185;
+  --nx-chrome: rgba(12, 13, 24, 0.54);
+  --nx-glass: rgba(15, 16, 28, 0.64);
+  --nx-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(125, 243, 255, 0.08);
+  --nx-shadow-float: 0 24px 60px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --nx-shadow-row: 0 18px 40px -16px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 0 0 1px rgba(125, 243, 255, 0.24);
+  --nx-radius-card: 20px;
+  --nx-notch-bg: rgba(255, 255, 255, 0.12);
+  --nx-blur: 30px;
+}
+
+[data-skin="x"] {
+  color-scheme: dark;
+  --nx-void: #000000;
+  --nx-surface: #000000;
+  --nx-elevated: #16181c;
+  --nx-dusty: #08080a;
+  --nx-line: #2f3336;
+  --nx-line-strong: #3e4144;
+  --nx-ink: #e7e9ea;
+  --nx-ink-secondary: #a8aeb3;
+  --nx-ink-muted: #71767b;
+  --nx-accent: #1d9bf0;
+  --nx-accent-strong: #1a8cd8;
+  --nx-accent-ink: #ffffff;
+  --nx-accent-glow: rgba(29, 155, 240, 0.2);
+  --nx-accent-soft: rgba(29, 155, 240, 0.12);
+  --nx-danger: #f4212e;
+  --nx-chrome: rgba(0, 0, 0, 0.78);
+  --nx-glass: rgba(0, 0, 0, 0.92);
+  --nx-specular-top: none;
+  --nx-shadow-float: 0 12px 36px rgba(255, 255, 255, 0.08);
+  --nx-shadow-row: none;
+  --nx-radius-card: 16px;
+  --nx-notch-bg: #202327;
+  --nx-blur: 14px;
+}
+
+[data-skin="porcelain"] {
+  color-scheme: light;
+  --nx-void: #f2f4f8;
+  --nx-surface: rgba(255, 255, 255, 0.82);
+  --nx-elevated: #ffffff;
+  --nx-dusty: rgba(236, 240, 247, 0.86);
+  --nx-line: #dce2ec;
+  --nx-line-strong: #c2cce0;
+  --nx-ink: #131722;
+  --nx-ink-secondary: #566075;
+  --nx-ink-muted: #828da3;
+  --nx-accent: #295ca8;
+  --nx-accent-strong: #1e4b8f;
+  --nx-accent-ink: #ffffff;
+  --nx-accent-glow: rgba(41, 92, 168, 0.16);
+  --nx-accent-soft: rgba(41, 92, 168, 0.09);
+  --nx-danger: #c73e3a;
+  --nx-chrome: rgba(255, 255, 255, 0.78);
+  --nx-glass: rgba(255, 255, 255, 0.86);
+  --nx-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --nx-shadow-float: 0 18px 46px -16px rgba(19, 23, 34, 0.12), 0 1px 2px rgba(19, 23, 34, 0.05);
+  --nx-shadow-row: 0 0 0 1px rgba(41, 92, 168, 0.22), 0 14px 30px -16px rgba(19, 23, 34, 0.12);
+  --nx-radius-card: 18px;
+  --nx-notch-bg: #e4eaf3;
+  --nx-blur: 22px;
+}
+
 @theme inline {
-  /* Near-black, warm-tinted neutrals (design contract) */
-  --color-void: #08080d;
-  --color-surface: #0d0d14;
-  --color-elevated: #12121e;
+  --color-void: var(--nx-void);
+  --color-surface: var(--nx-surface);
+  --color-elevated: var(--nx-elevated);
+  --color-dusty: var(--nx-dusty);
+  --color-line: var(--nx-line);
+  --color-line-strong: var(--nx-line-strong);
+  --color-ink: var(--nx-ink);
+  --color-ink-secondary: var(--nx-ink-secondary);
+  --color-ink-muted: var(--nx-ink-muted);
+  --color-accent: var(--nx-accent);
+  --color-accent-strong: var(--nx-accent-strong);
+  --color-accent-ink: var(--nx-accent-ink);
+  --color-danger: var(--nx-danger);
 
-  /* Hairlines */
-  --color-line: #1e1c26;
-  --color-line-strong: #2d2a38;
-
-  /* Ink — warm off-whites, body contrast >= 4.5:1 on surface */
-  --color-ink: #ece9e2;
-  --color-ink-secondary: #a8a196;
-  --color-ink-muted: #7d766b;
-
-  /* One locked accent: amber */
-  --color-accent: oklch(0.78 0.14 75);
-  --color-accent-strong: oklch(0.85 0.15 78);
-  --color-accent-ink: oklch(0.2 0.05 75);
-
-  /* Semantic (errors only; success is never toasted) */
-  --color-danger: #e5645a;
-
-  /* Fonts wired from next/font in layout.tsx */
-  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-sans: "OpenRunde", system-ui, -apple-system, sans-serif;
+  --font-display: "OpenRunde", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+}
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --shadow-float: var(--nx-shadow-float);
 }
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
-  background-color: var(--color-void);
-  color: var(--color-ink);
+  background-color: var(--nx-void);
+  color: var(--nx-ink);
+  transition: background-color 260ms var(--ease-out), color 220ms var(--ease-out);
+}
+
+/* Liquid skins let the live WebGL2 canvas shine cleanly behind body */
+[data-skin="prism"] body,
+[data-skin="velvet"] body {
+  background-color: transparent;
+}
+
+[data-skin="porcelain"] body {
+  background-image: radial-gradient(rgba(164, 179, 204, 0.42) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
 html {
-  /* Press feedback is ours (scale 0.97), not the UA's grey flash. */
   -webkit-tap-highlight-color: transparent;
-  /* Firefox scrollbars, tuned to the palette (inherited). */
-  scrollbar-color: var(--color-line) transparent;
+  scrollbar-color: var(--nx-line) transparent;
   scrollbar-width: thin;
 }
 
 body {
   font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.55; /* body leading 1.5–1.6 */
-  letter-spacing: 0; /* body tracking near 0; headings tighten per-size */
+  line-height: 1.5;
+  letter-spacing: -0.008em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* ------------------------------------------------------------------
-   Response: feedback lives on the press (pointer-down), and it's instant.
-   :active fires on pointer-down — scale 0.97 with a fast ease-out.
-------------------------------------------------------------------- */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+/* Tactile pointer-down feedback (Apple HIG / Emil Kowalski) */
 button,
 [role="button"] {
   transition:
     transform 100ms ease-out,
-    background-color 140ms ease-out,
-    border-color 140ms ease-out,
-    color 140ms ease-out,
-    opacity 140ms ease-out;
-  touch-action: manipulation; /* no double-tap zoom delay on iOS */
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    opacity 150ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+  touch-action: manipulation;
 }
 
-/* Links share the color/background acknowledgement buttons already have. */
 a {
   transition:
-    background-color 140ms ease-out,
-    border-color 140ms ease-out,
-    color 140ms ease-out;
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    opacity 150ms var(--ease-out);
   touch-action: manipulation;
 }
 
@@ -91,70 +253,180 @@ button:disabled {
   cursor: default;
 }
 
-/* Keyboard focus — one accent, visible, no default-blue.
-   The outline follows the element's own border-radius; never mutate it. */
 :focus-visible {
-  outline: 2px solid color-mix(in oklab, var(--color-accent) 70%, transparent);
+  outline: 2px solid color-mix(in oklab, var(--nx-accent) 75%, transparent);
   outline-offset: 2px;
 }
 
 textarea:focus-visible,
 input:focus-visible {
-  outline: none; /* fields carry their own focus border */
+  outline: none;
 }
 
-/* The caret belongs to the accent — the one place amber lives in a field. */
 input,
 textarea {
-  caret-color: var(--color-accent);
+  caret-color: var(--nx-accent);
 }
 
-/* ------------------------------------------------------------------
-   Translucent chrome — ONLY where content actually scrolls beneath
-   (the sticky header). Frosts solid under reduced-transparency.
-------------------------------------------------------------------- */
+/* Glossy translucent liquid glass surfaces */
 .chrome {
-  background: color-mix(in srgb, var(--color-void) 78%, transparent);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  background: var(--nx-chrome);
+  backdrop-filter: blur(var(--nx-blur)) saturate(200%);
+  -webkit-backdrop-filter: blur(var(--nx-blur)) saturate(200%);
+  box-shadow: var(--nx-specular-top);
+}
+
+.glass-panel {
+  background: var(--nx-glass);
+  backdrop-filter: blur(var(--nx-blur)) saturate(210%);
+  -webkit-backdrop-filter: blur(var(--nx-blur)) saturate(210%);
+  box-shadow: var(--nx-shadow-float);
+}
+
+.crystal-surface {
+  background: var(--nx-surface);
+  backdrop-filter: blur(var(--nx-blur)) saturate(205%);
+  -webkit-backdrop-filter: blur(var(--nx-blur)) saturate(205%);
+  box-shadow: var(--nx-specular-top);
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .chrome {
-    background: var(--color-void);
+  .chrome,
+  .glass-panel,
+  .crystal-surface {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
-/* Soft scroll-edge instead of a hard 1px divider */
-.chrome-edge {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--color-line-strong) 80%, transparent) 20%,
-    color-mix(in srgb, var(--color-line-strong) 80%, transparent) 80%,
-    transparent
-  );
+/* Stream row progressive-disclosure physics */
+.stream-row {
+  border: 1px solid transparent;
+  border-radius: var(--nx-radius-card);
+  transition:
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    transform 180ms var(--ease-out),
+    opacity 170ms var(--ease-out);
 }
 
-/* ------------------------------------------------------------------
-   Pending-enrichment shimmer
-------------------------------------------------------------------- */
+/* Liquid Prism & Velvet Pour: resting glossy transparent crystal cards floating over liquid art */
+[data-skin="prism"] .stream-row,
+[data-skin="velvet"] .stream-row {
+  background: var(--nx-surface);
+  border-color: var(--nx-line);
+  backdrop-filter: blur(26px) saturate(200%);
+  -webkit-backdrop-filter: blur(26px) saturate(200%);
+  box-shadow: var(--nx-specular-top);
+}
+
+/* X Signal: pure OLED #000000 hairline-divided timeline rows */
+[data-skin="x"] .stream-row {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--nx-line);
+  background: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stream-row:hover,
+  .stream-row:focus-within,
+  .stream-row[data-active="true"] {
+    background-color: var(--nx-elevated);
+    border-color: var(--nx-line-strong);
+    box-shadow: var(--nx-shadow-row);
+  }
+
+  [data-skin="prism"] .stream-row:hover,
+  [data-skin="velvet"] .stream-row:hover {
+    transform: translateY(-1px);
+  }
+
+  [data-skin="x"] .stream-row:hover,
+  [data-skin="x"] .stream-row[data-active="true"] {
+    background-color: rgba(255, 255, 255, 0.032);
+    border-color: var(--nx-line);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .stream-row .row-actions {
+    opacity: 0;
+    transform: translateX(4px);
+    transition: opacity 150ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+
+  .stream-row:hover .row-actions,
+  .stream-row:focus-within .row-actions,
+  .stream-row[data-active="true"] .row-actions {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (hover: none) {
+  .stream-row[data-active="true"] {
+    background-color: var(--nx-elevated);
+    border-color: var(--nx-line-strong);
+    box-shadow: var(--nx-shadow-row);
+  }
+
+  .stream-row .row-actions {
+    display: none;
+  }
+
+  .stream-row[data-active="true"] .row-actions {
+    display: flex;
+    opacity: 1;
+  }
+}
+
+/* Cupboard drawer glossy glass cards */
+.drawer-card {
+  position: relative;
+  border-radius: var(--nx-radius-card);
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-line);
+  backdrop-filter: blur(var(--nx-blur)) saturate(200%);
+  -webkit-backdrop-filter: blur(var(--nx-blur)) saturate(200%);
+  box-shadow: var(--nx-specular-top);
+  transition:
+    transform 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drawer-card:hover {
+    background: var(--nx-elevated);
+    border-color: var(--nx-line-strong);
+    box-shadow: var(--nx-shadow-row);
+    transform: translateY(-2px);
+  }
+}
+
+.drawer-notch {
+  width: 52px;
+  height: 6px;
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+  background: var(--nx-notch-bg);
+  border-inline: 1px solid var(--nx-line);
+  border-bottom: 1px solid var(--nx-line);
+}
+
 .shimmer {
   background: linear-gradient(
     100deg,
-    var(--color-elevated) 38%,
-    #1a1926 50%,
-    var(--color-elevated) 62%
+    var(--nx-elevated) 36%,
+    var(--nx-line) 50%,
+    var(--nx-elevated) 64%
   );
   background-size: 220% 100%;
-  animation: shimmer 1.5s linear infinite;
-  border-radius: 4px;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 6px;
 }
 
 @keyframes shimmer {
@@ -166,40 +438,24 @@ textarea {
   }
 }
 
-/* ------------------------------------------------------------------
-   Reduced motion: cross-fades only. Springs are handled in JS via
-   useReducedMotion; this covers everything CSS-driven.
-------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .shimmer {
-    animation: shimmer-pulse 2s ease-in-out infinite;
-    background: var(--color-elevated);
+    animation: none;
+    background: var(--nx-elevated);
   }
-
-  @keyframes shimmer-pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.55;
-    }
-  }
-
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
   }
-
-  /* Press acknowledgement stays as a color change; the scale is motion. */
   button:active:not(:disabled),
-  [role="button"]:active {
-    transform: none;
+  [role="button"]:active,
+  .drawer-card:hover,
+  .stream-row:hover {
+    transform: none !important;
   }
 }
 
-/* Scrollbar, tuned to the palette */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -210,15 +466,15 @@ textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-line);
+  background: var(--nx-line);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-line-strong);
+  background: var(--nx-line-strong);
 }
 
 ::selection {
-  background-color: color-mix(in oklab, var(--color-accent) 28%, transparent);
-  color: var(--color-ink);
+  background-color: color-mix(in oklab, var(--nx-accent) 28%, transparent);
+  color: var(--nx-ink);
 }

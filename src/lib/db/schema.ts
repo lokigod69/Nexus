@@ -2,9 +2,10 @@ import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 // ============================================================
-// Captures — the core v2 entity (mirrors the Capture interface
-// in src/types/index.ts). Timestamps are unix seconds (integer),
-// tags are stored as JSON text and always surfaced as string[].
+// Captures — core Nexus entity (mirrors Capture in src/types).
+// Additive v3 columns (author, og_image, meta, touched_at) are
+// backfilled safely via PRAGMA-guarded ALTER TABLE in index.ts.
+// Legacy v1 tables and v2.0 `project` column are never dropped.
 // ============================================================
 
 export const captures = sqliteTable('captures', {
@@ -21,16 +22,19 @@ export const captures = sqliteTable('captures', {
   suggestedProject: text('suggested_project'),
   suggestedReason: text('suggested_reason'),
   // v2.1: multi-target routing. JSON string[] of confirmed project slugs.
-  // The legacy v2.0 `project` TEXT column may still exist in old DBs (prod
-  // Turso) — it is never selected, written, or dropped.
   projects: text('projects').notNull().default('[]'),
   status: text('status').notNull().default('inbox'), // inbox | routed | delivered | archived
-  enrichStatus: text('enrich_status').notNull().default('pending'), // pending | done | failed
+  enrichStatus: text('enrich_status').notNull().default('pending'), // pending | done | failed | skipped
   extract: text('extract'),
   source: text('source'),
+  // v3: deterministic harvest + decay hygiene metadata (additive)
+  author: text('author'),
+  ogImage: text('og_image'),
+  meta: text('meta').notNull().default('{}'), // JSON CaptureMeta
   createdAt: integer('created_at')
     .notNull()
     .default(sql`(unixepoch())`),
+  touchedAt: integer('touched_at'),
   routedAt: integer('routed_at'),
   deliveredAt: integer('delivered_at'),
 });

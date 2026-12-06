@@ -3,7 +3,6 @@ import { GENERAL_PROJECT_SLUG } from '@/types';
 import { getAIProvider, getFallbackModelIds, getModelById } from './provider';
 import { buildEnrichSystemPrompt, buildEnrichUserPrompt } from './prompts';
 
-/** lowercase-kebab normalizer for tags. */
 function kebab(value: string): string {
   return value
     .toLowerCase()
@@ -12,10 +11,6 @@ function kebab(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/**
- * Defensive JSON extraction: strips markdown code fences and tolerates
- * leading/trailing prose by slicing from the first '{' to the last '}'.
- */
 export function parseEnrichmentJson(raw: string): Record<string, unknown> {
   let text = raw
     .replace(/```json\s*/gi, '')
@@ -40,16 +35,11 @@ function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value.trim() : fallback;
 }
 
-/**
- * Validate/coerce a parsed model response into an EnrichmentResult.
- * - suggestedProject must be a registry slug or 'general'; anything else
- *   (hallucinated slug, wrong casing, prose) is coerced to 'general'.
- * - tags normalized to lowercase-kebab, deduped, capped at 5.
- */
 export function toEnrichmentResult(
   parsed: Record<string, unknown>,
   registrySlugs: string[],
-  fallbackTitle: string
+  fallbackTitle: string,
+  modelUsed?: string
 ): EnrichmentResult {
   const title = asString(parsed.title) || fallbackTitle;
 
@@ -78,21 +68,10 @@ export function toEnrichmentResult(
     tags,
     suggestedProject,
     suggestedReason: asString(parsed.suggestedReason),
+    modelUsed,
   };
 }
 
-/**
- * One-shot enrichment: builds the prompts, then either
- *  - `preferredModelId` given and known: tries ONLY that model, single
- *    attempt, no fallback — so a model comparison reflects that model,
- *    not a silent swap to whatever else happened to work; or
- *  - otherwise: walks the fallback model chain (free-tier models 429
- *    routinely — a busted response falls through to the next model the
- *    same way a provider error does).
- * Parses defensively, validates against the registry. Throws when the
- * (only, or every) attempted model failed — the caller then degrades to
- * enrichStatus 'failed'.
- */
 export async function enrichCapture(
   input: EnrichInput,
   preferredModelId?: string
@@ -117,7 +96,8 @@ export async function enrichCapture(
       return toEnrichmentResult(
         parsed,
         input.projects.map((p) => p.slug),
-        fallbackTitle
+        fallbackTitle,
+        modelId
       );
     } catch (error) {
       lastError = error;

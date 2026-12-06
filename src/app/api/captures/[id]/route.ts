@@ -6,13 +6,14 @@ import {
   updateCapture,
   type CaptureUpdate,
 } from '@/lib/db/queries';
-import type { UpdateCaptureResponse } from '@/types';
+import type { EnrichStatus, UpdateCaptureResponse } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ id: string }> };
 
-/** GET /api/captures/[id] — 404 for missing. */
+const VALID_ENRICH: EnrichStatus[] = ['pending', 'done', 'failed', 'skipped'];
+
 export async function GET(_request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
@@ -27,10 +28,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
   }
 }
 
-/** PATCH /api/captures/[id] — route, archive, restore, or edit.
- *  Per UpdateCaptureRequest: projects (1+ slugs) → status 'routed' +
- *  routedAt now; empty projects array → 400; status 'archived'/'inbox'
- *  transitions; title/tags edits. */
+/** PATCH /api/captures/[id] — route, archive, restore, edit, or local-Ollama worker writeback. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
@@ -85,6 +83,20 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       patch.title = body.title;
     }
 
+    if (body.summary !== undefined) {
+      if (body.summary !== null && typeof body.summary !== 'string') {
+        return NextResponse.json({ error: 'summary must be a string or null' }, { status: 400 });
+      }
+      patch.summary = body.summary;
+    }
+
+    if (body.takeaway !== undefined) {
+      if (body.takeaway !== null && typeof body.takeaway !== 'string') {
+        return NextResponse.json({ error: 'takeaway must be a string or null' }, { status: 400 });
+      }
+      patch.takeaway = body.takeaway;
+    }
+
     if (body.tags !== undefined) {
       if (!Array.isArray(body.tags) || body.tags.some((t: unknown) => typeof t !== 'string')) {
         return NextResponse.json({ error: 'tags must be an array of strings' }, { status: 400 });
@@ -92,7 +104,44 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       patch.tags = body.tags;
     }
 
-    // Routing wins: sets projects + status 'routed' + routedAt.
+    if (body.suggestedProject !== undefined) {
+      if (body.suggestedProject !== null && typeof body.suggestedProject !== 'string') {
+        return NextResponse.json({ error: 'suggestedProject must be a string or null' }, { status: 400 });
+      }
+      patch.suggestedProject = body.suggestedProject;
+    }
+
+    if (body.suggestedReason !== undefined) {
+      if (body.suggestedReason !== null && typeof body.suggestedReason !== 'string') {
+        return NextResponse.json({ error: 'suggestedReason must be a string or null' }, { status: 400 });
+      }
+      patch.suggestedReason = body.suggestedReason;
+    }
+
+    if (body.enrichStatus !== undefined) {
+      if (!VALID_ENRICH.includes(body.enrichStatus as EnrichStatus)) {
+        return NextResponse.json({ error: 'Invalid enrichStatus' }, { status: 400 });
+      }
+      patch.enrichStatus = body.enrichStatus as EnrichStatus;
+    }
+
+    if (body.author !== undefined && (body.author === null || typeof body.author === 'string')) {
+      patch.author = body.author;
+    }
+    if (body.ogImage !== undefined && (body.ogImage === null || typeof body.ogImage === 'string')) {
+      patch.ogImage = body.ogImage;
+    }
+    if (body.extract !== undefined && (body.extract === null || typeof body.extract === 'string')) {
+      patch.extract = body.extract;
+    }
+    if (body.meta !== undefined && body.meta && typeof body.meta === 'object' && !Array.isArray(body.meta)) {
+      patch.meta = { ...existing.meta, ...body.meta };
+    }
+    if (body.touch === true || body.status === 'inbox') {
+      patch.touchedAt = Math.floor(Date.now() / 1000);
+    }
+
+    // Routing wins: sets projects + status 'routed' + routedAt + touchedAt.
     let capture;
     if (routeSlugs) {
       if (Object.keys(patch).length > 0) await updateCapture(id, patch);
@@ -112,7 +161,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 }
 
-/** DELETE /api/captures/[id] → { ok: true } */
 export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;

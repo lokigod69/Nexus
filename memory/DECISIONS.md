@@ -1,6 +1,39 @@
 # Decisions
 Newest first. Superseded decisions are marked, never deleted.
 
+## 2026-12-07 — Migrate off Vercel + Turso onto Cloudflare Workers + Cloudflare D1 (`nexus-db`)
+**Status:** active (supersedes the 2026-07-11 Vercel + Turso hosting setup)
+**Decision:** Deployed Nexus directly on Cloudflare Workers via `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`) bound to Cloudflare D1 `nexus-db` (`277ca961-5f9b-4275-bb75-15fa8e8f060a`). `src/lib/db/index.ts` uses `drizzle-orm/d1` in production and runtime-dynamic `@libsql/client` locally when `NEXUS_LOCAL_DB=1` (avoiding OpenNext Windows symlink traps).
+**Why:** Every other studio project already lives on Cloudflare Workers + D1 under the user's account; Turso is simply external SQLite and Vercel was pure legacy inertia. Unifying on Cloudflare eliminates two redundant vendors and gives instant Wrangler deploys from CLI.
+
+## 2026-12-07 — Primed v3.5 visual worlds: WebGL2 Liquid Prism, Velvet Pour, X Signal, Porcelain Glass (OpenRunde)
+**Status:** active (supersedes the Round 01 Obsidian/Washi/Phosphor skins from earlier today)
+**Decision:** Dropped flat dark charcoal, beige paper, and retro green dither skins after owner critique ("worse than basic"). Built `LiquidPourCanvas.tsx` (WebGL2/GLSL ES 3.00 domain-warped FBM acrylic pour + birefringent phase interference) behind VisionOS crystal-glass cards (`prism` & `velvet`), an authentic OLED `#000000` X.com timeline mode (`x`), and elevated `porcelain` Constellation — all locked on self-hosted `OpenRunde` (`0px` shift on skin switch).
+**Why:** Owner wants artful color-expressionist liquid-pour glossy transparency alongside X.com feed velocity and Porcelain Constellation clarity — never generic minimalist SaaS themes.
+
+## 2026-12-07 — Two-stage ingestion: free zero-LLM harvest on capture + deferred local Ollama / on-demand batch Digest
+**Status:** active (evolves the 2026-07-11 auto-enrich-everything flow)
+**Decision:** Default captures save with `skipEnrich: true` and immediately run deterministic zero-LLM harvesting (`POST /api/captures/[id]/harvest` — FixTweet for X + embedded GitHub links, GitHub REST API, OpenGraph/Jina, lexicon detection, rule-based tags & project-registry matching). AI digestion runs on-demand per item, via batch `POST /api/digest`, or locally via `scripts/nexus-digest.mjs` (`npm run digest`) on the user's MacBook Pro / Mac mini running Ollama, which pulls undigested captures and `PATCH`es clean metadata back over HTTPS.
+**Why:** Many quick mobile captures get deleted later; paying LLM tokens or hitting 429s on save broke the habit, while v2.3's raw save didn't even fetch titles/metadata. Pulling from a local Ollama worker eliminates both cloud spend and fragile Vercel-to-laptop tunnels.
+**Rejected:** Mandatory cloud LLM call on every capture; exposing local Ollama over a public tunnel to Vercel.
+
+## 2026-12-07 — Single-surface 4-skin Studio (Stream, Cupboard, 2D Constellation) locked via Design OS
+**Status:** active (supersedes the single-theme dark 3-page v2.3 UI layout)
+**Decision:** Replaced separate form-heavy `/`, `/inbox`, and `/library` screens with a unified single-surface Studio (`Stream`, `The Cupboard`, `Constellation`) + `⌘K` Command Overlay + 30d+ Dusty Sweep across 4 curated skins (`Obsidian Nocturne`, `Washi Paper`, `Porcelain Glass`, `Phosphor Archive`) back-engineered from 5 inspected Design OS renders (`design/DESIGN_SPEC.md`). Constellation is a pure deterministic 2D SVG map over drawers and tags — zero embeddings, zero 3D WebGL bloat.
+**Why:** User prioritizes visual calm, progressive disclosure (controls hidden until hover/focus/tap), skin variety, and effortless decluttering without relapsing into v1's 16k-LOC 3D UMAP reactor.
+**Rejected:** Embeddings/UMAP 3D visualization (banned by SecondBrainOS protocol & v1 failure); permanently visible card action toolbars.
+
+## 2026-12-07 — Native iOS SwiftUI App + Share Extension over PWA share_target
+**Status:** active
+**Decision:** Scaffolded a native SwiftUI iOS app + `NexusShareExtension` (`ios/Nexus/`, XcodeGen manifest) backed by `mynexus.lol`'s REST API, sharing credentials, cached project drawers, skins, and an offline capture queue via App Group `group.lol.mynexus.shared`.
+**Why:** iOS Safari does not support Web Share Target (`manifest.webmanifest` `share_target` only works on Android). The user has a Mac, Xcode, and Apple Developer account, making a native Share Extension the cleanest 1-tap X-to-Nexus path that works anywhere (including offline).
+**Rejected:** Relying on iOS PWA `share_target` (unsupported by Safari); AirDrop-only capture (fails away from Mac mini).
+
+## 2026-12-07 — Ecosystem Context Drop API (`/api/context`) + Universal CLI & Agent Skill
+**Status:** active
+**Decision:** Added `GET /api/context` (returning token-efficient Markdown or JSON), 1-click "Copy for Agent / Samantha" on every capture and drawer, `POST /api/captures/[id]/noosphere`, `scripts/nexus-cli.mjs`, and `skills/nexus/SKILL.md`.
+**Why:** Bridges Nexus cleanly to Samantha (Context Drop), Noosphere, Claude Code, Antigravity, and Codex without introducing a heavy MCP server or cross-CLI lock-in.
+
 ## 2026-07-12 — Selectable enrichment model, client-side preference only
 **Status:** active
 **Decision:** added DeepSeek V4 Flash + DeepSeek V4 Pro (OpenRouter) to MODEL_REGISTRY;

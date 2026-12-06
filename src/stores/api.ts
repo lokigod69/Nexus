@@ -1,116 +1,161 @@
-// Thin fetch client over the API contract in src/types/index.ts.
-// Paths and shapes come from the contract; errors arrive as { error } + 4xx/5xx.
 import type {
-  AskRequest,
   AskResponse,
+  BrainProject,
+  Capture,
   CaptureStatus,
+  ContextResponse,
   CreateCaptureRequest,
   CreateCaptureResponse,
+  DigestReport,
+  DigestRequest,
   EnrichRequest,
   EnrichResponse,
+  HarvestResponse,
   ListCapturesResponse,
   ListModelsResponse,
   ListProjectsResponse,
+  ModelOption,
+  NoosphereResponse,
+  SweepListResponse,
+  SweepRequest,
+  SweepResponse,
   UpdateCaptureRequest,
   UpdateCaptureResponse,
 } from '@/types';
 
-/** Error carrying the HTTP status, so callers can special-case (e.g. 502 on ask). */
-export class ApiError extends Error {
-  status: number;
-
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-  }
-}
-
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'content-type': 'application/json',
+      ...init?.headers,
+    },
   });
-  if (!res.ok) {
-    // The auth cookie lapsed or never landed — bounce to the login gate
-    // instead of surfacing a raw "Unauthorized" toast the user can't act on.
-    if (res.status === 401 && typeof window !== 'undefined') {
-      window.location.href = '/';
-      throw new ApiError('Redirecting to login', 401);
-    }
-    let message = `Request failed (${res.status})`;
-    try {
-      const body = (await res.json()) as { error?: string };
-      if (body?.error) message = body.error;
-    } catch {
-      // non-JSON error body; keep the status message
-    }
-    throw new ApiError(message, res.status);
+  if (res.status === 401 && typeof window !== 'undefined') {
+    window.location.assign('/');
+    throw new Error('Session expired — please sign in again');
   }
-  return (await res.json()) as T;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.error || `Request failed (${res.status})`);
+  }
+  return data as T;
 }
 
-export const api = {
-  /** POST /api/captures — instant create; enrichment is a separate call.
-   *  `skipEnrich` saves raw (no AI): the capture starts enrichStatus 'skipped'. */
-  createCapture(content: string, skipEnrich = false): Promise<CreateCaptureResponse> {
-    const body: CreateCaptureRequest = skipEnrich ? { content, skipEnrich } : { content };
-    return request<CreateCaptureResponse>('/api/captures', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
-  },
+export async function listCaptures(opts?: {
+  status?: CaptureStatus | 'all';
+  q?: string;
+  project?: string;
+  tag?: string;
+  limit?: number;
+}): Promise<Capture[]> {
+  const params = new URLSearchParams();
+  params.set('status', opts?.status ?? 'all');
+  params.set('limit', String(opts?.limit ?? 160));
+  if (opts?.q?.trim()) params.set('q', opts.q.trim());
+  if (opts?.project?.trim()) params.set('project', opts.project.trim());
+  if (opts?.tag?.trim()) params.set('tag', opts.tag.trim());
+  const data = await request<ListCapturesResponse>(`/api/captures?${params}`);
+  return data.captures;
+}
 
-  /** POST /api/captures/[id]/enrich — idempotent; safe to re-fire on retry.
-   *  `modelId` forces one specific model for this call only (A/B testing). */
-  enrichCapture(id: string, modelId?: string): Promise<EnrichResponse> {
-    const body: EnrichRequest = modelId ? { modelId } : {};
-    return request<EnrichResponse>(`/api/captures/${id}/enrich`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
-  },
+export async function createCapture(
+  content: string,
+  opts?: { skipEnrich?: boolean; projects?: string[]; note?: string }
+): Promise<Capture> {
+  const body: CreateCaptureRequest = { content };
+  if (opts?.skipEnrich) body.skipEnrich = true;
+  if (opts?.projects?.length) body.projects = opts.projects;
+  if (opts?.note) body.note = opts.note;
+  const data = await request<CreateCaptureResponse>('/api/captures', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return data.capture;
+}
 
-  /** GET /api/models — selectable enrichment models for a picker UI. */
-  listModels(): Promise<ListModelsResponse> {
-    return request<ListModelsResponse>('/api/models');
-  },
+export async function harvestCapture(id: string): Promise<Capture> {
+  const data = await request<HarvestResponse>(`/api/captures/${id}/harvest`, {
+    method: 'POST',
+  });
+  return data.capture;
+}
 
-  /** GET /api/captures?status=<status|all>&q=<text>&limit=<n> */
-  listCaptures(
-    status: CaptureStatus | 'all' = 'inbox',
-    limit = 50,
-    q?: string,
-  ): Promise<ListCapturesResponse> {
-    const params = new URLSearchParams({ status, limit: String(limit) });
-    if (q && q.trim()) params.set('q', q.trim());
-    return request<ListCapturesResponse>(`/api/captures?${params.toString()}`);
-  },
+export async function enrichCapture(id: string, modelId?: string): Promise<Capture> {
+  const body: EnrichRequest = modelId ? { modelId } : {};
+  const data = await request<EnrichResponse>(`/api/captures/${id}/enrich`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return data.capture;
+}
 
-  /** PATCH /api/captures/[id] — route ({projects}), archive, or restore ({status}). */
-  updateCapture(id: string, patch: UpdateCaptureRequest): Promise<UpdateCaptureResponse> {
-    return request<UpdateCaptureResponse>(`/api/captures/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
-  },
+export async function runDigest(opts?: DigestRequest): Promise<DigestReport> {
+  return request<DigestReport>('/api/digest', {
+    method: 'POST',
+    body: JSON.stringify(opts ?? {}),
+  });
+}
 
-  /** DELETE /api/captures/[id] — removes Nexus's record only. */
-  deleteCapture(id: string): Promise<{ ok: true }> {
-    return request<{ ok: true }>(`/api/captures/${id}`, { method: 'DELETE' });
-  },
+export async function listModels(): Promise<ModelOption[]> {
+  const data = await request<ListModelsResponse>('/api/models');
+  return data.models;
+}
 
-  /** POST /api/ask — one-shot question over the full capture history. */
-  ask(question: string): Promise<AskResponse> {
-    const body: AskRequest = { question };
-    return request<AskResponse>('/api/ask', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
-  },
+export async function updateCapture(
+  id: string,
+  patch: UpdateCaptureRequest
+): Promise<Capture> {
+  const data = await request<UpdateCaptureResponse>(`/api/captures/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+  return data.capture;
+}
 
-  /** GET /api/projects — registry for the routing picker. */
-  listProjects(): Promise<ListProjectsResponse> {
-    return request<ListProjectsResponse>('/api/projects');
-  },
-};
+export async function deleteCapture(id: string): Promise<void> {
+  await request<{ ok: true }>(`/api/captures/${id}`, { method: 'DELETE' });
+}
+
+export async function listProjects(): Promise<BrainProject[]> {
+  const data = await request<ListProjectsResponse>('/api/projects');
+  return data.projects;
+}
+
+export async function askNexus(question: string): Promise<AskResponse> {
+  return request<AskResponse>('/api/ask', {
+    method: 'POST',
+    body: JSON.stringify({ question }),
+  });
+}
+
+export async function fetchDusty(days = 30): Promise<SweepListResponse> {
+  return request<SweepListResponse>(`/api/captures/sweep?days=${days}`);
+}
+
+export async function runSweep(req: SweepRequest): Promise<SweepResponse> {
+  return request<SweepResponse>('/api/captures/sweep', {
+    method: 'POST',
+    body: JSON.stringify(req),
+  });
+}
+
+export async function fetchContextDrop(opts?: {
+  q?: string;
+  project?: string;
+  ids?: string[];
+  recent?: number;
+}): Promise<ContextResponse> {
+  const params = new URLSearchParams({ format: 'json' });
+  if (opts?.q) params.set('q', opts.q);
+  if (opts?.project) params.set('project', opts.project);
+  if (opts?.ids?.length) params.set('ids', opts.ids.join(','));
+  if (opts?.recent) params.set('recent', String(opts.recent));
+  return request<ContextResponse>(`/api/context?${params}`);
+}
+
+export async function sendToNoosphere(id: string): Promise<NoosphereResponse> {
+  return request<NoosphereResponse>(`/api/captures/${id}/noosphere`, {
+    method: 'POST',
+  });
+}
