@@ -15,10 +15,10 @@ Nexus v3.5 is the liquid-glass capture studio, visual Cupboard, and 2D Constella
   4. **Porcelain Glass (`porcelain`):** Gallery alabaster micro-dot grid + optical sapphire + 2D Bezier Constellation star map + frosted Inspector Panel.
 - **Zero-LLM Harvest + Local Ollama Digest + Bridges:** `POST /api/captures/[id]/harvest`, `POST /api/digest`, `GET /api/context` (Samantha Context Drop), `GET/POST /api/captures/sweep` (30d+ decay), `POST /api/captures/[id]/noosphere`, `npm run digest` (`scripts/nexus-digest.mjs`), `npm run nexus` (`scripts/nexus-cli.mjs`), `npm run pull`.
 - **Global Skill installed:** `C:\Users\micha\.agents\skills\nexus\SKILL.md` (and tracked in `skills/nexus/SKILL.md`).
-- **Native iOS SwiftUI App + Share Extension:** `ios/Nexus/` (4 matching skins + App Group offline queue) + copy-pasteable Mac agent handoff in `ios/MAC_HANDOFF.md`.
-- **Verified:** `npx tsc --noEmit` clean, `opennextjs-cloudflare build` & `deploy` clean, **98/98** acceptance checks PASS (`NEXUS_LOCAL_DB=1`), live browser QA PASS across all 4 skins + desktop `1440×900` + mobile `390×844` (zero console/WebGL errors, zero overlap).
+- **Native iOS SwiftUI + 120Hz Metal App + Share Extension:** `ios/Nexus/` (`com.deepbluedodo.nexus`, `com.deepbluedodo.nexus.share`, App Group `group.com.deepbluedodo.nexus`, Team `ZL69STWQHV`) — 120Hz `LiquidPour.metal`, VisionOS glass Stream/Cupboard/Settings, interactive 2D Bezier Constellation star map, keyboard-safe Share Sheet Extension, and 1024px Metal iridescent liquid-orb app icon. Installed & launched on Michael's iPhone 16 Pro (`57f6d47`).
+- **Verified:** `npx tsc --noEmit` clean, `opennextjs-cloudflare build` & `deploy` clean, **98/98** acceptance checks PASS (`NEXUS_LOCAL_DB=1`), live browser QA PASS across all 4 skins + desktop `1440×900` + mobile `390×844` (zero console/WebGL errors, zero overlap), iOS Debug Simulator + signed Release ARM64 device builds clean (0 errors/0 warnings) + visual Simulator QA PASS across all skins and views.
 
 ## Next actions
-1. **Mac iOS build:** Copy-paste the handoff prompt from `ios/MAC_HANDOFF.md` to your Mac agent to build the 120Hz Metal + SwiftUI iOS app & Share Extension pointing at `https://nexus.deepbluedodo.com`.
+1. **iPhone first sign-in:** Open **Settings** in Nexus on iPhone → paste `NEXUS_PASSWORD` token (`https://nexus.deepbluedodo.com` is default) → **Save** → pin **Nexus** in the iOS Share Sheet from X.
 2. **Local CLI default (optional):** Run `setx NEXUS_URL "https://nexus.deepbluedodo.com"` on Windows so `npm run pull` / `npm run digest` / `npm run nexus` hit Cloudflare by default.
 3. **Local Ollama digest:** Run `npm run digest -- --url https://nexus.deepbluedodo.com` whenever your MacBook Pro / Mac mini is running Ollama.
