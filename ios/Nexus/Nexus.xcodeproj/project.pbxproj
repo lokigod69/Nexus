@@ -23,6 +23,8 @@
 		B3BDDE72967D893028497905 /* ShareCaptureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A1987C41CBB74F2DA0BD7F4 /* ShareCaptureSheet.swift */; };
 		B44891535937FBB213F3A85E /* NexusClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8279D315DAC4D04F4D83AA /* NexusClient.swift */; };
 		B734AC0965676672A2341EE7 /* NexusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C9A24ABE52C465FFFB2B06A /* NexusStore.swift */; };
+		BC382A9E63F1BDDB8434645A /* CachedThumbnailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97EF895C90F8584A25BB2F48 /* CachedThumbnailView.swift */; };
+		CD1E7B4592945E867D809815 /* CachedThumbnailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97EF895C90F8584A25BB2F48 /* CachedThumbnailView.swift */; };
 		DA606B9B83C089D1E0245932 /* StreamCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF76DD04B1046342DCEC7324 /* StreamCardView.swift */; };
 		DC7E4C67D102806D5039B1A5 /* LiquidPourBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6027B1B99AF63ED8F45F81 /* LiquidPourBackdrop.swift */; };
 		E88B91675B34648981405104 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EB76347DCA0ECE94F00B36B /* SettingsSheet.swift */; };
@@ -64,6 +66,7 @@
 		4C9A24ABE52C465FFFB2B06A /* NexusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusStore.swift; sourceTree = "<group>"; };
 		4EB76347DCA0ECE94F00B36B /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
 		51F448CABD6BDD0564E22CB1 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		97EF895C90F8584A25BB2F48 /* CachedThumbnailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CachedThumbnailView.swift; sourceTree = "<group>"; };
 		97F97B3BBBA74692560B63B1 /* NexusModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusModels.swift; sourceTree = "<group>"; };
 		A9FA2B83875CF66A6F6C6D94 /* NexusShareExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NexusShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		ABB4775E5CB9F245DB812A24 /* NexusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusApp.swift; sourceTree = "<group>"; };
@@ -100,6 +103,7 @@
 		7A2FC0071901CE18C27FAE10 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				97EF895C90F8584A25BB2F48 /* CachedThumbnailView.swift */,
 				0D621F6DBA4FD45D4F5D4060 /* LiquidPour.metal */,
 				CA6027B1B99AF63ED8F45F81 /* LiquidPourBackdrop.swift */,
 				FA8279D315DAC4D04F4D83AA /* NexusClient.swift */,
@@ -231,6 +235,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BC382A9E63F1BDDB8434645A /* CachedThumbnailView.swift in Sources */,
 				12AA79DF12014F91CB91D412 /* LiquidPour.metal in Sources */,
 				DC7E4C67D102806D5039B1A5 /* LiquidPourBackdrop.swift in Sources */,
 				A8987969AD5A60D10D3A1808 /* NexusClient.swift in Sources */,
@@ -246,6 +251,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CD1E7B4592945E867D809815 /* CachedThumbnailView.swift in Sources */,
 				5F7782ACA01A5CAEEE0634C4 /* ConstellationView.swift in Sources */,
 				589B29CC0C1C45F3F31CDBA9 /* ContentView.swift in Sources */,
 				8D6AC3FBA242EA0EB1A29740 /* LiquidPour.metal in Sources */,

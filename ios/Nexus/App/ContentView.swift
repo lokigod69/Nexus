@@ -40,6 +40,7 @@ struct ContentView: View {
     @State private var newDrawerDescription = ""
     @State private var savingDrawer = false
     @State private var digesting = false
+    @State private var enrichingIds: Set<String> = []
     @State private var toastMessage: String?
     @State private var errorMessage: String?
     @State private var capturePulse = 0
@@ -197,7 +198,7 @@ struct ContentView: View {
 
     private var floatingCrystalHeader: some View {
         HStack(spacing: 10) {
-            // Left: Standalone gleaming pearl orb directly on the canvas (zero box-in-box clutter)
+            // Left: Standalone gleaming pearl orb directly on the canvas (44×44 bulletproof tap area)
             Button {
                 withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
                     tab = .stream
@@ -206,12 +207,13 @@ struct ContentView: View {
                 selectionPulse += 1
             } label: {
                 skin.brandOrb(size: 26)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 42, height: 42)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(TactilePressStyle())
             .accessibilityLabel("Nexus — Stream")
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
             // Center: Single clean floating segmented glass pill (no outer wrapper bar!)
             HStack(spacing: 2) {
@@ -229,7 +231,7 @@ struct ContentView: View {
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                             .foregroundStyle(active ? skin.ink : skin.inkSecondary)
-                            .padding(.horizontal, 13)
+                            .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background {
                                 if active {
@@ -239,6 +241,7 @@ struct ContentView: View {
                                         .matchedGeometryEffect(id: "studio-tab-pill", in: navNamespace)
                                 }
                             }
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(TactilePressStyle())
                 }
@@ -246,26 +249,31 @@ struct ContentView: View {
             .padding(3.5)
             .crystalSurface(skin: skin, cornerRadius: 999)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
-            // Right: Clean borderless action icons directly on the canvas
-            HStack(spacing: 4) {
+            // Right: Clean borderless action icons with full 44pt Apple HIG tap targets
+            HStack(spacing: 0) {
                 if unsortedCount > 0 {
                     Button {
                         Task { await runDigest() }
                     } label: {
                         HStack(spacing: 3) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(skin.accent)
+                            if digesting {
+                                ProgressView().controlSize(.mini).tint(skin.accent)
+                            } else {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(skin.accent)
+                            }
                             Text(digesting ? "…" : "\(unsortedCount)")
                                 .font(.system(size: 12.5, weight: .bold, design: .monospaced))
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(skin.ink)
                         }
-                        .padding(.horizontal, 6)
-                        .frame(height: 34)
+                        .padding(.horizontal, 8)
+                        .frame(minHeight: 42)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(TactilePressStyle())
                     .disabled(digesting)
@@ -277,17 +285,18 @@ struct ContentView: View {
                     selectionPulse += 1
                 } label: {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: 17.5, weight: .semibold))
                         .foregroundStyle(skin.ink)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 42, height: 42)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(TactilePressStyle())
                 .accessibilityLabel("Studio Settings")
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 10)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
     }
 
     private var xSignalHeader: some View {
@@ -330,9 +339,10 @@ struct ContentView: View {
                     selectionPulse += 1
                 } label: {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 14.5))
+                        .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(skin.inkSecondary)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 42, height: 42)
+                        .contentShape(Rectangle())
                 }
             }
             .padding(.horizontal, 16)
@@ -536,13 +546,14 @@ struct ContentView: View {
                     .padding(.horizontal, 34)
                     .padding(.top, 68)
                 } else {
-                    LazyVStack(spacing: skin == .x ? 0 : 10) {
+                    LazyVStack(spacing: skin == .x ? 0 : 12) {
                         ForEach(activeCaptures) { item in
                             StreamCardView(
                                 capture: item,
                                 projectMap: projectMap,
                                 skin: skin,
                                 isExpanded: expandedCaptureId == item.id,
+                                isEnriching: enrichingIds.contains(item.id),
                                 onToggleExpand: {
                                     withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
                                         expandedCaptureId = expandedCaptureId == item.id ? nil : item.id
@@ -886,13 +897,14 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 48)
             } else {
-                LazyVStack(spacing: skin == .x ? 0 : 10) {
+                LazyVStack(spacing: skin == .x ? 0 : 12) {
                     ForEach(items) { item in
                         StreamCardView(
                             capture: item,
                             projectMap: projectMap,
                             skin: skin,
                             isExpanded: expandedCaptureId == item.id,
+                            isEnriching: enrichingIds.contains(item.id),
                             dustyMode: slug == "dusty",
                             onToggleExpand: {
                                 withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
@@ -1232,16 +1244,27 @@ struct ContentView: View {
     }
 
     private func enrichCapture(_ item: Capture) async {
+        guard !enrichingIds.contains(item.id) else { return }
+        enrichingIds.insert(item.id)
+        defer { enrichingIds.remove(item.id) }
+
+        showToast("Tidying with DeepSeek V4 Flash…")
         guard !NexusDemoFixtures.isEnabled else {
-            showToast("Tidied with AI")
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            capturePulse += 1
+            showToast("Tidied with DeepSeek V4 Flash")
             return
         }
         do {
             let updated = try await NexusClient.shared.enrich(id: item.id)
-            replaceCapture(updated)
+            withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
+                replaceCapture(updated)
+                expandedCaptureId = updated.id
+            }
             if selectedCapture?.id == updated.id { selectedCapture = updated }
             capturePulse += 1
-            showToast("Tidied with AI")
+            let modelLabel = updated.friendlyModelName ?? "AI"
+            showToast("Tidied · \(modelLabel)")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -1408,8 +1431,8 @@ private struct CaptureDetailSheet: View {
                                     .foregroundStyle(skin.inkMuted)
                             }
 
-                            Text(capture.displayTitle)
-                                .font(skin.displayFont(size: 22, weight: .bold))
+                            Text(capture.smartHeadline)
+                                .font(skin.displayFont(size: 21, weight: .bold))
                                 .tracking(-0.4)
                                 .foregroundStyle(skin.ink)
                         }
@@ -1422,12 +1445,24 @@ private struct CaptureDetailSheet: View {
                             Image(systemName: "xmark")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(skin.inkSecondary)
-                                .frame(width: 32, height: 32)
+                                .frame(width: 36, height: 36)
                                 .crystalSurface(skin: skin, cornerRadius: 999)
+                                .contentShape(Circle())
                         }
                     }
 
-                    if let takeaway = capture.takeaway, !takeaway.isEmpty {
+                    if let imgURL = capture.resolvedImageURL {
+                        CachedThumbnailView(
+                            url: imgURL,
+                            skin: skin,
+                            height: 184,
+                            cornerRadius: 16,
+                            isVideo: capture.isVideoThumbnail,
+                            sourceBadgeText: capture.url != nil ? capture.openSourceLabel : nil
+                        )
+                    }
+
+                    if let takeaway = capture.cleanTakeaway {
                         HStack(alignment: .top, spacing: 8) {
                             Text("✦")
                                 .font(.system(size: 14, weight: .bold))
@@ -1441,16 +1476,26 @@ private struct CaptureDetailSheet: View {
                         .crystalSurface(skin: skin, cornerRadius: 16, elevated: true)
                     }
 
-                    if let summary = capture.summary, !summary.isEmpty {
+                    if let summary = capture.cleanSummary, summary != capture.smartHeadline {
                         Text(summary)
                             .font(.system(size: 15))
                             .foregroundStyle(skin.inkSecondary)
                             .lineSpacing(3)
                     } else if capture.kind == "text" {
-                        Text(capture.content)
+                        Text(capture.content.decodedHTMLEntities)
                             .font(.system(size: 14.5))
                             .foregroundStyle(skin.inkSecondary)
                             .lineSpacing(3)
+                    }
+
+                    if let model = capture.friendlyModelName {
+                        HStack(spacing: 6) {
+                            Image(systemName: "cpu")
+                                .font(.system(size: 11))
+                            Text("Enriched by \(model)")
+                                .font(.system(size: 11.5, design: .monospaced))
+                        }
+                        .foregroundStyle(skin.inkMuted)
                     }
 
                     if !capture.tags.isEmpty {

@@ -381,7 +381,7 @@ struct ConstellationView: View {
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(capture.displayTitle)
+                    Text(capture.smartHeadline)
                         .font(skin.displayFont(size: 17.5, weight: .bold))
                         .foregroundStyle(skin.ink)
                         .lineLimit(2)
@@ -407,7 +407,7 @@ struct ConstellationView: View {
                 .buttonStyle(TactilePressStyle())
             }
 
-            if let bodyCopy = capture.takeaway ?? capture.summary, !bodyCopy.isEmpty {
+            if let bodyCopy = capture.cleanTakeaway ?? capture.cleanSummary, bodyCopy != capture.smartHeadline {
                 Text(bodyCopy)
                     .font(.system(size: 13.5))
                     .foregroundStyle(skin.inkSecondary)

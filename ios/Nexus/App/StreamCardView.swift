@@ -1,17 +1,21 @@
 import SwiftUI
 import UIKit
 
-/// Dual-personality Stream Row engineered for `ScrollView` + `LazyVStack` (zero stock `List`):
-///  - **Liquid Prism / Velvet Pour / Porcelain Glass**: VisionOS glossy refractive crystal cards
-///    with top-edge specular stroke bevel, soft ambient shadows, rubber-banded swipe actions,
-///    long-press context menu, and `.spring(duration: 0.34, bounce: 0.14)` inline expansion.
-///  - **X Signal**: Authentic pure OLED `#000000` timeline post with circular left avatar badge,
-///    bold handle + stats + drawer pill, embedded bordered GitHub repo card, and X-style bottom bar.
+/// Visual-first, 1-tap Stream Card engineered for instant recognition at $0 tokens:
+///  - **WhatsApp / Apple News-grade Media Thumbnail**: Displays `capture.resolvedImageURL` right on
+///    the card (tap image or `Open X ↗` to jump directly into the X post / Safari / GitHub).
+///  - **Smart Decoded Tweet Excerpt**: Never shows bare `"Name (@handle) on X"` without context —
+///    promotes the decoded tweet text immediately even before AI enrichment.
+///  - **Direct 1-Tap Action Strip**: `Open X ↗`, `Copy`, `Drawer ▾`, and live-spinning `Tidy`
+///    (with double-tap lock while DeepSeek V4 Flash / Ollama runs).
+///  - **Dual Personality**: Glossy crystal cards in Liquid Prism / Velvet Pour / Porcelain Glass,
+///    and razor-sharp OLED `#000000` X.com timeline posts with embedded media/GitHub cards in X Signal.
 struct StreamCardView: View {
     let capture: Capture
     let projectMap: [String: String]
     let skin: NexusSkin
     let isExpanded: Bool
+    let isEnriching: Bool
     var dustyMode: Bool = false
 
     let onToggleExpand: () -> Void
@@ -23,12 +27,13 @@ struct StreamCardView: View {
     let onArchiveToggle: () -> Void
     let onPrune: () -> Void
 
+    @Environment(\.openURL) private var openURL
     @State private var swipeOffset: CGFloat = 0
     @State private var copiedFeedback = false
     @State private var hapticCount = 0
 
-    private var primaryDrawerLabel: String? {
-        guard let slug = capture.primaryDrawerSlug else { return nil }
+    private var primaryDrawerLabel: String {
+        guard let slug = capture.primaryDrawerSlug else { return "Unsorted" }
         return slug == "general" ? "General" : (projectMap[slug] ?? slug)
     }
 
@@ -36,9 +41,13 @@ struct StreamCardView: View {
         dustyMode || capture.isDusty
     }
 
+    private var destinationURL: URL? {
+        guard let raw = capture.url?.decodedHTMLEntities else { return nil }
+        return URL(string: raw)
+    }
+
     var body: some View {
         ZStack {
-            // Rubber-banded swipe reveal underlay
             swipeBackdrop
 
             Group {
@@ -49,10 +58,18 @@ struct StreamCardView: View {
                 }
             }
             .offset(x: swipeOffset)
-            .highPriorityGesture(horizontalSwipeGesture)
+            .simultaneousGesture(horizontalSwipeGesture)
         }
         .opacity(isDusty && !isExpanded ? 0.62 : 1.0)
         .contextMenu {
+            if let url = destinationURL {
+                Button {
+                    openURL(url)
+                } label: {
+                    Label(capture.openSourceLabel, systemImage: "arrow.up.right")
+                }
+            }
+
             Button {
                 triggerCopyAgent()
             } label: {
@@ -68,20 +85,15 @@ struct StreamCardView: View {
             Button {
                 onInspect()
             } label: {
-                Label("Inspect & Route Drawer", systemImage: "tray.full")
+                Label("Choose Drawer", systemImage: "tray.full")
             }
 
             Button {
-                onTidy()
+                if !isEnriching { onTidy() }
             } label: {
                 Label(capture.enrichStatus == "done" ? "Re-digest with AI" : "Tidy with AI", systemImage: "wand.and.stars")
             }
-
-            if let urlStr = capture.url, let url = URL(string: urlStr) {
-                Link(destination: url) {
-                    Label("Open Link", systemImage: "arrow.up.right")
-                }
-            }
+            .disabled(isEnriching)
 
             Divider()
 
@@ -100,11 +112,11 @@ struct StreamCardView: View {
         .sensoryFeedback(.impact(flexibility: .soft), trigger: hapticCount)
     }
 
-    // MARK: - Swipe Action Underlay & Gesture
+    // MARK: - Rubber-Banded Horizontal Swipe
 
     @ViewBuilder
     private var swipeBackdrop: some View {
-        if abs(swipeOffset) > 4 {
+        if abs(swipeOffset) > 6 {
             HStack {
                 if swipeOffset > 0 {
                     HStack(spacing: 6) {
@@ -142,29 +154,26 @@ struct StreamCardView: View {
     }
 
     private var horizontalSwipeGesture: some Gesture {
-        DragGesture(minimumDistance: 24, coordinateSpace: .local)
+        DragGesture(minimumDistance: 28, coordinateSpace: .local)
             .onChanged { value in
                 let dx = value.translation.width
                 let dy = value.translation.height
-                // Yield cleanly to vertical ScrollView scrolling
-                guard abs(dx) > abs(dy) * 1.35 else { return }
-                // Hyperbolic Apple rubber-banding beyond +/- 92pt
-                let clamped = rubberband(dx, limit: 112)
-                swipeOffset = clamped
+                guard abs(dx) > abs(dy) * 1.6 else { return }
+                swipeOffset = rubberband(dx, limit: 110)
             }
             .onEnded { value in
                 let dx = value.translation.width
                 let dy = value.translation.height
-                guard abs(dx) > abs(dy) * 1.2 else {
-                    withAnimation(.spring(duration: 0.32, bounce: 0.16)) { swipeOffset = 0 }
+                guard abs(dx) > abs(dy) * 1.4 else {
+                    withAnimation(.spring(duration: 0.3, bounce: 0.14)) { swipeOffset = 0 }
                     return
                 }
-                if dx > 74 {
+                if dx > 76 {
                     triggerCopyAgent()
-                } else if dx < -84 {
+                } else if dx < -86 {
                     onPrune()
                 }
-                withAnimation(.spring(duration: 0.34, bounce: 0.14)) {
+                withAnimation(.spring(duration: 0.32, bounce: 0.14)) {
                     swipeOffset = 0
                 }
             }
@@ -177,30 +186,46 @@ struct StreamCardView: View {
         return delta >= 0 ? resisted : -resisted
     }
 
-    // MARK: - Crystal Glass Mode (Liquid Prism / Velvet Pour / Porcelain Glass)
+    // MARK: - Crystal Glass Mode (Visual Hero Thumbnail + Decoded Copy + 1-Tap Action Strip)
 
     private var crystalGlassCard: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // 1. WhatsApp / Apple News-grade visual thumbnail (1 tap jumps straight to X / source!)
+            if let imgURL = capture.resolvedImageURL {
+                Button {
+                    if let url = destinationURL {
+                        openURL(url)
+                    } else {
+                        onToggleExpand()
+                    }
+                } label: {
+                    CachedThumbnailView(
+                        url: imgURL,
+                        skin: skin,
+                        height: 158,
+                        cornerRadius: max(12, skin.cardRadius - 6),
+                        isVideo: capture.isVideoThumbnail
+                    )
+                }
+                .buttonStyle(TactilePressStyle(pressedScale: 0.99))
+                .padding(.horizontal, 6)
+                .padding(.top, 6)
+            }
+
+            // 2. Crisp Author Eyebrow + Headline + Decoded Preview Copy (tap to expand/collapse dossier)
             Button(action: onToggleExpand) {
                 VStack(alignment: .leading, spacing: 7) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(capture.displayTitle)
-                            .font(skin.displayFont(size: 15.5, weight: .semibold))
-                            .tracking(-0.2)
-                            .foregroundStyle(skin.ink)
-                            .lineLimit(isExpanded ? 4 : 2)
-                            .multilineTextAlignment(.leading)
+                    // Eyebrow: source glyph · author/domain · time   [Drawer ▾]
+                    HStack(spacing: 6) {
+                        SourceGlyphView(capture: capture, size: 12, color: skin.inkMuted)
+
+                        Text(capture.metadataLine)
+                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(skin.inkMuted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
 
                         Spacer(minLength: 4)
-
-                        if capture.meta?.duplicateOf != nil {
-                            Text("dup")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(skin.accent)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(skin.accentSoft, in: Capsule())
-                        }
 
                         if capture.enrichStatus == "done" {
                             Circle()
@@ -210,47 +235,125 @@ struct StreamCardView: View {
                         }
                     }
 
-                    HStack(spacing: 6) {
-                        SourceGlyphView(capture: capture, size: 12, color: skin.inkMuted)
+                    // Smart headline (promotes actual decoded tweet copy over bare "Name on X")
+                    Text(capture.smartHeadline)
+                        .font(skin.displayFont(size: 15.5, weight: .semibold))
+                        .tracking(-0.2)
+                        .foregroundStyle(skin.ink)
+                        .lineLimit(isExpanded ? 8 : 3)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                        Text(capture.metadataLine)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(skin.inkMuted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.86)
-
-                        Spacer(minLength: 4)
-
-                        if let drawerLabel = primaryDrawerLabel {
-                            Text(drawerLabel)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(capture.isConfirmedDrawer ? skin.inkSecondary : skin.inkMuted)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(
-                                    (capture.isConfirmedDrawer ? skin.elevated : skin.surface).opacity(0.85),
-                                    in: Capsule()
-                                )
-                                .overlay(
-                                    Capsule().stroke(
-                                        capture.isConfirmedDrawer ? skin.lineStrong : skin.line,
-                                        lineWidth: 0.75
-                                    )
-                                )
-                                .lineLimit(1)
-                        }
+                    // Optional crisp preview snippet (shown at rest when distinct from headline)
+                    if !isExpanded, let preview = capture.smartPreviewCopy {
+                        Text(preview)
+                            .font(.system(size: 13.5))
+                            .foregroundStyle(skin.inkSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 13.5)
+                .padding(.horizontal, 15)
+                .padding(.top, capture.resolvedImageURL != nil ? 11 : 14)
+                .padding(.bottom, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(TactilePressStyle(pressedScale: 0.985))
+            .buttonStyle(.plain)
 
+            // 3. Expandable Inline AI Dossier (Takeaway, Full Summary, Model Badge, Tags)
             if isExpanded {
                 expandedCrystalDossier
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
+
+            // 4. Clean 1-Tap Action Strip right on the card (Open X · Copy · Drawer · Tidy)
+            Rectangle()
+                .fill(skin.line.opacity(0.65))
+                .frame(height: 0.6)
+                .padding(.horizontal, 14)
+
+            HStack(spacing: 4) {
+                if let url = destinationURL {
+                    Button {
+                        openURL(url)
+                    } label: {
+                        HStack(spacing: 4.5) {
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 11.5, weight: .bold))
+                            Text(capture.openSourceLabel)
+                                .font(.system(size: 12.5, weight: .semibold))
+                        }
+                        .foregroundStyle(skin.ink)
+                        .padding(.horizontal, 10)
+                        .frame(height: 36)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(TactilePressStyle())
+                }
+
+                Button {
+                    triggerCopyAgent()
+                } label: {
+                    HStack(spacing: 4.5) {
+                        Image(systemName: copiedFeedback ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 11.5, weight: .semibold))
+                        Text(copiedFeedback ? "Copied" : "Copy")
+                            .font(.system(size: 12.5, weight: .medium))
+                    }
+                    .foregroundStyle(copiedFeedback ? skin.accent : skin.inkSecondary)
+                    .padding(.horizontal, 9)
+                    .frame(height: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(TactilePressStyle())
+
+                Spacer(minLength: 2)
+
+                // 1-Tap Drawer Router Chip
+                Button(action: onInspect) {
+                    HStack(spacing: 4) {
+                        Text(primaryDrawerLabel)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .lineLimit(1)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(capture.isConfirmedDrawer ? skin.ink : skin.inkSecondary)
+                    .padding(.horizontal, 9.5)
+                    .padding(.vertical, 5)
+                    .background(skin.elevated.opacity(0.75), in: Capsule())
+                    .overlay(Capsule().stroke(skin.lineStrong.opacity(0.75), lineWidth: 0.7))
+                    .frame(minHeight: 34)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(TactilePressStyle())
+
+                // Live-spinning AI Tidy Magic Wand (disabled while running — never double-fires!)
+                Button {
+                    guard !isEnriching else { return }
+                    onTidy()
+                } label: {
+                    Group {
+                        if isEnriching {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(skin.accent)
+                        } else {
+                            Image(systemName: capture.enrichStatus == "done" ? "sparkles" : "wand.and.stars")
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundStyle(capture.enrichStatus == "done" ? skin.accent : skin.inkSecondary)
+                        }
+                    }
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(TactilePressStyle())
+                .disabled(isEnriching)
+                .accessibilityLabel(isEnriching ? "Tidying with AI" : "Tidy with AI")
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
         }
         .crystalSurface(
             skin: skin,
@@ -262,12 +365,8 @@ struct StreamCardView: View {
     }
 
     private var expandedCrystalDossier: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            Rectangle()
-                .fill(skin.line.opacity(0.75))
-                .frame(height: 0.7)
-
-            if let takeaway = capture.takeaway, !takeaway.isEmpty {
+        VStack(alignment: .leading, spacing: 10) {
+            if let takeaway = capture.cleanTakeaway {
                 HStack(alignment: .top, spacing: 6) {
                     Text("✦")
                         .font(.system(size: 12, weight: .bold))
@@ -279,35 +378,21 @@ struct StreamCardView: View {
                 }
             }
 
-            if let summary = capture.summary, !summary.isEmpty {
+            if let summary = capture.cleanSummary, summary != capture.smartHeadline {
                 Text(summary)
                     .font(.system(size: 13.5))
                     .foregroundStyle(skin.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if capture.kind == "text" && capture.content != capture.displayTitle {
-                Text(String(capture.content.prefix(320)))
-                    .font(.system(size: 12.5, design: .monospaced))
-                    .foregroundStyle(skin.inkSecondary)
-                    .lineLimit(5)
             }
 
-            if let suggested = capture.suggestedProject, !capture.isConfirmedDrawer {
-                Button {
-                    onRouteQuick([suggested])
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 10.5))
-                        Text("File to \(projectMap[suggested] ?? suggested)")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    .foregroundStyle(skin.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(skin.accentSoft, in: Capsule())
-                    .overlay(Capsule().stroke(skin.accent.opacity(0.45), lineWidth: 0.8))
+            if let model = capture.friendlyModelName {
+                HStack(spacing: 5) {
+                    Image(systemName: "cpu")
+                        .font(.system(size: 10))
+                    Text("Tidied by \(model)")
+                        .font(.system(size: 11, design: .monospaced))
                 }
-                .buttonStyle(TactilePressStyle())
+                .foregroundStyle(skin.inkMuted)
             }
 
             if !capture.tags.isEmpty {
@@ -326,182 +411,202 @@ struct StreamCardView: View {
                 }
             }
 
-            // Progressive disclosure pill action rail
             HStack(spacing: 8) {
-                Button {
-                    triggerCopyAgent()
-                } label: {
-                    Label(copiedFeedback ? "Copied" : "Copy Agent", systemImage: copiedFeedback ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(skin.accentInk)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(skin.accent, in: Capsule())
-                }
-                .buttonStyle(TactilePressStyle())
-
-                Button(action: onInspect) {
-                    Label("Route", systemImage: "tray.full")
+                Button(action: onCopySamantha) {
+                    Label("Copy for Samantha", systemImage: "paperplane")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(skin.ink)
                         .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
+                        .padding(.vertical, 6.5)
                         .background(skin.elevated, in: Capsule())
                         .overlay(Capsule().stroke(skin.lineStrong, lineWidth: 0.7))
                 }
                 .buttonStyle(TactilePressStyle())
 
-                Button(action: onTidy) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(skin.inkSecondary)
-                        .frame(width: 32, height: 32)
-                        .background(skin.elevated, in: Circle())
-                        .overlay(Circle().stroke(skin.line, lineWidth: 0.7))
-                }
-                .buttonStyle(TactilePressStyle())
-
-                Spacer(minLength: 0)
+                Spacer()
 
                 Button(action: onPrune) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 12.5, weight: .medium))
+                    Label("Prune", systemImage: "trash")
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(skin.danger)
-                        .frame(width: 32, height: 32)
-                        .background(skin.danger.opacity(0.12), in: Circle())
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6.5)
+                        .background(skin.danger.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(TactilePressStyle())
             }
-            .padding(.top, 2)
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 14)
+        .padding(.horizontal, 15)
+        .padding(.bottom, 12)
     }
 
-    // MARK: - X Signal Mode (Pure OLED #000000 Timeline Craft)
+    // MARK: - X Signal Mode (Pure OLED #000000 Timeline Post + Native Media Card)
 
     private var xSignalRow: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: onToggleExpand) {
-                HStack(alignment: .top, spacing: 12) {
-                    // Circular left source avatar
-                    ZStack {
-                        Circle()
-                            .fill(Color(hex: 0x16181C))
-                            .frame(width: 40, height: 40)
-                            .overlay(Circle().stroke(Color(hex: 0x2F3336), lineWidth: 1))
-                        SourceGlyphView(capture: capture, size: 17, color: Color(hex: 0xE7E9EA))
-                    }
-                    .padding(.top, 2)
+            HStack(alignment: .top, spacing: 12) {
+                // Circular left source avatar
+                ZStack {
+                    Circle()
+                        .fill(Color(hex: 0x16181C))
+                        .frame(width: 40, height: 40)
+                        .overlay(Circle().stroke(Color(hex: 0x2F3336), lineWidth: 1))
+                    SourceGlyphView(capture: capture, size: 17, color: Color(hex: 0xE7E9EA))
+                }
+                .padding(.top, 2)
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        // Header: bold handle · stats · time · Drawer chip
-                        HStack(spacing: 5) {
-                            Text(capture.xDisplayHandle)
-                                .font(.system(size: 14.5, weight: .bold))
-                                .foregroundStyle(skin.ink)
-                                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 7) {
+                    // Header: bold handle · stats · time · Drawer chip
+                    HStack(spacing: 5) {
+                        Text(capture.xDisplayHandle)
+                            .font(.system(size: 14.5, weight: .bold))
+                            .foregroundStyle(skin.ink)
+                            .lineLimit(1)
 
-                            if let stars = capture.formattedStars {
-                                Text("· ★ \(stars)")
-                                    .font(.system(size: 12.5, design: .monospaced))
-                                    .foregroundStyle(skin.inkMuted)
-                                    .lineLimit(1)
-                            } else if let terms = capture.meta?.termCount, terms > 0 {
-                                Text("· \(terms) terms")
-                                    .font(.system(size: 12.5, design: .monospaced))
-                                    .foregroundStyle(skin.inkMuted)
-                                    .lineLimit(1)
-                            }
-
-                            Text("· \(capture.relativeTimestamp)")
-                                .font(.system(size: 13))
+                        if let stars = capture.formattedStars {
+                            Text("· ★ \(stars)")
+                                .font(.system(size: 12.5, design: .monospaced))
                                 .foregroundStyle(skin.inkMuted)
                                 .lineLimit(1)
-
-                            Spacer(minLength: 2)
-
-                            if let drawerLabel = primaryDrawerLabel {
-                                Text(drawerLabel)
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(skin.inkSecondary)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 2.5)
-                                    .overlay(Capsule().stroke(Color(hex: 0x2F3336), lineWidth: 1))
-                                    .lineLimit(1)
-                            }
+                        } else if let terms = capture.meta?.termCount, terms > 0 {
+                            Text("· \(terms) terms")
+                                .font(.system(size: 12.5, design: .monospaced))
+                                .foregroundStyle(skin.inkMuted)
+                                .lineLimit(1)
                         }
 
-                        // Body: Embedded Bordered GitHub Repo Card OR Crisp X Post Copy
-                        if capture.isGitHub {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(capture.displayTitle)
-                                    .font(.system(size: 14.5, weight: .semibold))
-                                    .foregroundStyle(skin.ink)
-                                    .lineLimit(2)
+                        Text("· \(capture.relativeTimestamp)")
+                            .font(.system(size: 13))
+                            .foregroundStyle(skin.inkMuted)
+                            .lineLimit(1)
 
-                                if let copy = capture.takeaway ?? capture.summary, !copy.isEmpty {
-                                    Text(copy)
-                                        .font(.system(size: 13.5))
-                                        .foregroundStyle(skin.inkSecondary)
-                                        .lineLimit(2)
-                                }
+                        Spacer(minLength: 2)
 
-                                if let lang = capture.meta?.language, !lang.isEmpty {
-                                    HStack(spacing: 6) {
-                                        Circle()
-                                            .fill(Color.languageDotColor(lang))
-                                            .frame(width: 9, height: 9)
-                                        Text(lang)
-                                            .font(.system(size: 12))
-                                            .foregroundStyle(skin.inkMuted)
-                                    }
-                                    .padding(.top, 2)
-                                }
-                            }
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 11)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(hex: 0x08090C), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(hex: 0x2F3336), lineWidth: 1))
-                            .padding(.top, 2)
-                        } else {
-                            Text(capture.displayTitle)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(skin.ink)
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(isExpanded ? 5 : 2)
-
-                            if let copy = capture.takeaway ?? capture.summary, !copy.isEmpty {
-                                Text(copy)
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(skin.inkSecondary)
-                                    .multilineTextAlignment(.leading)
-                                    .lineLimit(isExpanded ? 6 : 2)
-                            }
+                        Button(action: onInspect) {
+                            Text(primaryDrawerLabel)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(skin.inkSecondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .overlay(Capsule().stroke(Color(hex: 0x2F3336), lineWidth: 1))
+                                .lineLimit(1)
                         }
-
-                        // X-style bottom action bar
-                        HStack(spacing: 0) {
-                            xActionButton(icon: copiedFeedback ? "checkmark" : "doc.on.doc", label: copiedFeedback ? "Copied" : "Copy", active: copiedFeedback) {
-                                triggerCopyAgent()
-                            }
-                            Spacer()
-                            xActionButton(icon: "tray.full", label: "Drawer", active: false, action: onInspect)
-                            Spacer()
-                            xActionButton(icon: "wand.and.stars", label: "Tidy", active: capture.enrichStatus == "done", action: onTidy)
-                            Spacer()
-                            xActionButton(icon: "trash", label: "Prune", active: false, destructive: true, action: onPrune)
-                        }
-                        .padding(.top, 6)
+                        .buttonStyle(TactilePressStyle())
                     }
+
+                    // Body Copy (tap to expand)
+                    Button(action: onToggleExpand) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            if capture.isGitHub {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(capture.displayTitle)
+                                        .font(.system(size: 14.5, weight: .semibold))
+                                        .foregroundStyle(skin.ink)
+                                        .lineLimit(2)
+
+                                    if let copy = capture.cleanTakeaway ?? capture.cleanSummary {
+                                        Text(copy)
+                                            .font(.system(size: 13.5))
+                                            .foregroundStyle(skin.inkSecondary)
+                                            .lineLimit(2)
+                                    }
+
+                                    if let lang = capture.meta?.language, !lang.isEmpty {
+                                        HStack(spacing: 6) {
+                                            Circle()
+                                                .fill(Color.languageDotColor(lang))
+                                                .frame(width: 9, height: 9)
+                                            Text(lang)
+                                                .font(.system(size: 12))
+                                                .foregroundStyle(skin.inkMuted)
+                                        }
+                                        .padding(.top, 2)
+                                    }
+                                }
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 11)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color(hex: 0x08090C), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(hex: 0x2F3336), lineWidth: 1))
+                            } else {
+                                Text(capture.smartHeadline)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(skin.ink)
+                                    .multilineTextAlignment(.leading)
+                                    .lineLimit(isExpanded ? 8 : 3)
+
+                                if let copy = capture.smartPreviewCopy {
+                                    Text(copy)
+                                        .font(.system(size: 14))
+                                        .foregroundStyle(skin.inkSecondary)
+                                        .multilineTextAlignment(.leading)
+                                        .lineLimit(isExpanded ? 6 : 2)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    // Native X.com rounded media thumbnail
+                    if let imgURL = capture.resolvedImageURL {
+                        Button {
+                            if let url = destinationURL { openURL(url) }
+                        } label: {
+                            CachedThumbnailView(
+                                url: imgURL,
+                                skin: skin,
+                                height: 164,
+                                cornerRadius: 14,
+                                isVideo: capture.isVideoThumbnail
+                            )
+                        }
+                        .buttonStyle(TactilePressStyle(pressedScale: 0.99))
+                        .padding(.top, 2)
+                    }
+
+                    // X-style bottom 1-tap action bar
+                    HStack(spacing: 0) {
+                        if let url = destinationURL {
+                            xActionButton(icon: "arrow.up.right", label: capture.openSourceLabel, active: false) {
+                                openURL(url)
+                            }
+                            Spacer()
+                        }
+                        xActionButton(icon: copiedFeedback ? "checkmark" : "doc.on.doc", label: copiedFeedback ? "Copied" : "Copy", active: copiedFeedback) {
+                            triggerCopyAgent()
+                        }
+                        Spacer()
+                        Button {
+                            guard !isEnriching else { return }
+                            onTidy()
+                        } label: {
+                            HStack(spacing: 4.5) {
+                                if isEnriching {
+                                    ProgressView().controlSize(.mini).tint(skin.accent)
+                                } else {
+                                    Image(systemName: capture.enrichStatus == "done" ? "sparkles" : "wand.and.stars")
+                                        .font(.system(size: 12.5))
+                                }
+                                Text(isEnriching ? "Tidying…" : "Tidy")
+                                    .font(.system(size: 12))
+                            }
+                            .foregroundStyle(isEnriching || capture.enrichStatus == "done" ? skin.accent : skin.inkMuted)
+                            .frame(minHeight: 32)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(TactilePressStyle())
+                        .disabled(isEnriching)
+                        Spacer()
+                        xActionButton(icon: "trash", label: "Prune", active: false, action: onPrune)
+                    }
+                    .padding(.top, 2)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 13)
-                .background(Color.black)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .background(Color.black)
 
             Rectangle()
                 .fill(Color(hex: 0x2F3336))
@@ -513,7 +618,6 @@ struct StreamCardView: View {
         icon: String,
         label: String,
         active: Bool,
-        destructive: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -523,8 +627,9 @@ struct StreamCardView: View {
                 Text(label)
                     .font(.system(size: 12))
             }
-            .foregroundStyle(active ? skin.accent : (destructive ? skin.inkMuted : skin.inkMuted))
-            .padding(.vertical, 4)
+            .foregroundStyle(active ? skin.accent : skin.inkMuted)
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressStyle())
     }

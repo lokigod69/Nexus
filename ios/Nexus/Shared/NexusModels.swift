@@ -1,5 +1,39 @@
 import Foundation
 
+public extension String {
+    /// Decodes common HTML entities returned by OpenGraph fallback scrapers (`&amp;`, `&#x27;`, `&quot;`, etc.).
+    var decodedHTMLEntities: String {
+        guard contains("&") else { return self }
+        var out = self
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#x27;", with: "'")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&apos;", with: "'")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+
+        // Numeric decimal / hex character references (e.g. &#8217; / &#x2019;)
+        if let regex = try? NSRegularExpression(pattern: "&#(?:x([0-9a-fA-F]+)|([0-9]+));") {
+            let ns = out as NSString
+            let matches = regex.matches(in: out, range: NSRange(location: 0, length: ns.length))
+            for match in matches.reversed() {
+                var scalarVal: UInt32?
+                if match.range(at: 1).location != NSNotFound {
+                    scalarVal = UInt32(ns.substring(with: match.range(at: 1)), radix: 16)
+                } else if match.range(at: 2).location != NSNotFound {
+                    scalarVal = UInt32(ns.substring(with: match.range(at: 2)), radix: 10)
+                }
+                if let scalarVal, let scalar = UnicodeScalar(scalarVal) {
+                    out = (out as NSString).replacingCharacters(in: match.range, with: String(scalar))
+                }
+            }
+        }
+        return out
+    }
+}
+
 public struct CaptureMeta: Codable, Hashable {
     public var harvestedAt: Int?
     public var sourceType: String?
@@ -64,20 +98,165 @@ public struct Capture: Codable, Identifiable, Hashable {
     public let routedAt: Int?
     public let deliveredAt: Int?
 
+    public var cleanSummary: String? {
+        guard let s = summary?.decodedHTMLEntities.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else {
+            return nil
+        }
+        return s
+    }
+
+    public var cleanTakeaway: String? {
+        guard let t = takeaway?.decodedHTMLEntities.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else {
+            return nil
+        }
+        return t
+    }
+
     public var displayTitle: String {
-        if let t = title, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if let t = title?.decodedHTMLEntities.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
             return t
         }
         let first = content
+            .decodedHTMLEntities
             .split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first(where: { !$0.isEmpty }) ?? content
         return String(first.prefix(96))
     }
 
+    /// True when the raw title is just a generic X/Twitter wrapper like "Florian Baumann (@_florianbaumann) on X".
+    public var isGenericXTitle: Bool {
+        let t = displayTitle
+        return t.hasSuffix(" on X") || t.hasSuffix(" on Twitter") || t.lowercased().hasPrefix("https://x.com/") || t.lowercased().hasPrefix("http://x.com/")
+    }
+
+    /// Smart readable headline shown prominently on cards — promotes actual tweet copy when title is just "Name on X".
+    public var smartHeadline: String {
+        if isGenericXTitle, let tweetCopy = cleanSummary ?? cleanTakeaway {
+            let compact = tweetCopy
+                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !compact.isEmpty {
+                return compact
+            }
+        }
+        return displayTitle
+    }
+
+    /// Secondary preview body shown at rest under `smartHeadline` so you always recognize what the capture is.
+    public var smartPreviewCopy: String? {
+        if isGenericXTitle {
+            // Tweet text was already promoted into `smartHeadline`; only show takeaway if distinct
+            return cleanTakeaway
+        }
+        if let copy = cleanTakeaway ?? cleanSummary {
+            let normalizedCopy = copy.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !normalizedCopy.isEmpty && normalizedCopy != smartHeadline {
+                return normalizedCopy
+            }
+        }
+        if kind == "text" {
+            let clean = content.decodedHTMLEntities.trimmingCharacters(in: .whitespacesAndNewlines)
+            if clean != smartHeadline && clean.count > smartHeadline.count {
+                return clean
+            }
+        }
+        return nil
+    }
+
+    /// Extracts `@handle` cleanly even when `author` and `meta.handle` were omitted by fallback scrapers.
+    public var resolvedHandle: String? {
+        if let h = meta?.handle, !h.isEmpty {
+            return h.hasPrefix("@") ? h : "@\(h)"
+        }
+        if let a = author, !a.isEmpty {
+            return a
+        }
+        if let urlStr = url ?? (content.hasPrefix("http") ? content : nil),
+           let parsed = URL(string: urlStr),
+           let host = parsed.host?.lowercased(),
+           host.contains("x.com") || host.contains("twitter.com") {
+            let comps = parsed.pathComponents.filter { $0 != "/" }
+            if let first = comps.first, !first.isEmpty, first != "i", first != "intent" {
+                return "@\(first)"
+            }
+        }
+        return nil
+    }
+
+    /// Friendly author display extracted from "Florian Baumann (@_florianbaumann) on X" or handle.
+    public var resolvedAuthorEyebrow: String? {
+        let t = displayTitle
+        if t.hasSuffix(" on X") {
+            return String(t.dropLast(5)).trimmingCharacters(in: .whitespaces)
+        }
+        if t.hasSuffix(" on Twitter") {
+            return String(t.dropLast(11)).trimmingCharacters(in: .whitespaces)
+        }
+        if let repo = meta?.repoFullName, !repo.isEmpty { return repo }
+        if let handle = resolvedHandle { return handle }
+        return source
+    }
+
+    /// Decoded, iOS-ready thumbnail URL (`&amp;` fixed, `pbs.twimg.com` `format=webp` upgraded to fast `jpg&name=medium`).
+    public var resolvedImageURL: URL? {
+        if let raw = ogImage?.decodedHTMLEntities.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+            return Self.normalizedImageURL(from: raw)
+        }
+        // Fallback: if Jina scraped an X post without `ogImage`, check `extract` for a tweet media URL
+        if let extract, let regex = try? NSRegularExpression(
+            pattern: "https://pbs\\.twimg\\.com/(?:media|amplify_video_thumb|ext_tw_video_thumb)/[^\\s)\\]\"']+"
+        ) {
+            let ns = extract as NSString
+            if let match = regex.firstMatch(in: extract, range: NSRange(location: 0, length: ns.length)) {
+                let found = ns.substring(with: match.range).decodedHTMLEntities
+                return Self.normalizedImageURL(from: found)
+            }
+        }
+        return nil
+    }
+
+    public var isVideoThumbnail: Bool {
+        let raw = (ogImage ?? "").lowercased()
+        if raw.contains("video_thumb") || raw.contains("amplify_video") || raw.contains("ytimg.com") {
+            return true
+        }
+        let s = (source ?? url ?? "").lowercased()
+        return s.contains("youtube.com") || s.contains("youtu.be")
+    }
+
+    private static func normalizedImageURL(from raw: String) -> URL? {
+        var cleaned = raw.decodedHTMLEntities
+        if cleaned.contains("pbs.twimg.com") {
+            cleaned = cleaned
+                .replacingOccurrences(of: "format=webp", with: "format=jpg")
+                .replacingOccurrences(of: "name=large", with: "name=medium")
+        }
+        return URL(string: cleaned)
+    }
+
+    public var openSourceLabel: String {
+        switch resolvedSourceType {
+        case "x": return "Open X"
+        case "github": return "GitHub"
+        default: return "Open"
+        }
+    }
+
+    public var friendlyModelName: String? {
+        guard let raw = meta?.digestedBy, !raw.isEmpty else { return nil }
+        switch raw {
+        case "deepseek-v4-flash": return "DeepSeek V4 Flash"
+        case "deepseek-v4-pro": return "DeepSeek V4 Pro"
+        case "gemma-4-26b-free": return "Gemma 4 26B"
+        case "ollama-qwen3.5": return "Qwen 3 (Local Ollama)"
+        case "gpt-4o-mini": return "GPT-4o Mini"
+        default: return raw
+        }
+    }
+
     public var shortConstellationLabel: String {
-        let base = (title?.isEmpty == false ? title! : content)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = smartHeadline.trimmingCharacters(in: .whitespacesAndNewlines)
         let separators = CharacterSet(charactersIn: "—–:\n")
         let head = base.components(separatedBy: separators).first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "Capture"
         if head.count > 19 {
@@ -115,10 +294,7 @@ public struct Capture: Codable, Identifiable, Hashable {
 
     public var xDisplayHandle: String {
         if let repo = meta?.repoFullName, !repo.isEmpty { return repo }
-        if let handle = meta?.handle, !handle.isEmpty {
-            return handle.hasPrefix("@") ? handle : "@\(handle)"
-        }
-        if let author, !author.isEmpty { return author }
+        if let handle = resolvedHandle { return handle }
         if resolvedSourceType == "lexicon" { return "Glossary" }
         return source ?? "Note"
     }
@@ -142,7 +318,9 @@ public struct Capture: Codable, Identifiable, Hashable {
 
     public var metadataLine: String {
         var parts: [String] = []
-        if let source, !source.isEmpty {
+        if resolvedSourceType == "x", let eyebrow = resolvedAuthorEyebrow {
+            parts.append(eyebrow)
+        } else if let source, !source.isEmpty {
             parts.append(source)
         } else if resolvedSourceType == "lexicon" {
             parts.append("note")
@@ -155,9 +333,6 @@ public struct Capture: Codable, Identifiable, Hashable {
         }
         if let lang = meta?.language, !lang.isEmpty {
             parts.append(lang)
-        }
-        if let handle = meta?.handle, !handle.isEmpty, meta?.stars == nil {
-            parts.append(handle.hasPrefix("@") ? handle : "@\(handle)")
         }
         if let terms = meta?.termCount, terms > 0 {
             parts.append("\(terms) terms")
@@ -173,17 +348,17 @@ public struct Capture: Codable, Identifiable, Hashable {
             : projects.map { $0 == "general" ? "General" : (projectNames[$0] ?? $0) }.joined(separator: ", ")
 
         var lines: [String] = [
-            "## \(displayTitle)",
+            "## \(smartHeadline)",
             "_\(source ?? kind) · drawer: \(drawers)_",
         ]
         if let url { lines.append("URL: \(url)") }
         if !tags.isEmpty { lines.append("Tags: \(tags.map { "#\($0)" }.joined(separator: " "))") }
-        if let takeaway, !takeaway.isEmpty { lines.append("\n**Takeaway:** \(takeaway)") }
-        if let summary, !summary.isEmpty { lines.append("\n\(summary)") }
+        if let t = cleanTakeaway { lines.append("\n**Takeaway:** \(t)") }
+        if let s = cleanSummary { lines.append("\n\(s)") }
         if kind == "text" {
-            lines.append("\n### Content\n\(content)")
+            lines.append("\n### Content\n\(content.decodedHTMLEntities)")
         } else if let extract, !extract.isEmpty {
-            lines.append("\n### Extract\n\(String(extract.prefix(3500)))")
+            lines.append("\n### Extract\n\(String(extract.decodedHTMLEntities.prefix(3500)))")
         }
         return lines.joined(separator: "\n")
     }
@@ -264,17 +439,12 @@ public enum NexusDemoFixtures {
         return args[idx + 1]
     }
 
-    public static var showSharePreview: Bool {
-        ProcessInfo.processInfo.arguments.contains("--share-preview")
-    }
-
     public static var projects: [BrainProject] {
         let now = Int(Date().timeIntervalSince1970)
         return [
             BrainProject(slug: "animal-studio", name: "Animal Studio", path: "~/Desktop/AnimalStudio", description: "Metal shaders, PBR lighting & spatial game engine", syncedAt: now),
             BrainProject(slug: "samantha", name: "Samantha", path: "~/Desktop/Samantha", description: "Native iOS voice companion & real-time reasoning", syncedAt: now),
             BrainProject(slug: "nexus", name: "Nexus", path: "~/Desktop/NEXUS", description: "Second-brain capture studio & Share Extension", syncedAt: now),
-            BrainProject(slug: "noosphere", name: "Noosphere", path: "~/Desktop/Noosphere", description: "Research graph, local Ollama & autonomous agents", syncedAt: now),
         ]
     }
 
@@ -282,31 +452,55 @@ public enum NexusDemoFixtures {
         let now = Int(Date().timeIntervalSince1970)
         return [
             Capture(
-                id: "demo-1",
+                id: "demo-florian",
                 kind: "url",
-                content: "https://x.com/karpathy/status/19001",
-                url: "https://x.com/karpathy/status/19001",
-                title: "As simple as possible, but not simpler — open-source AI design",
-                summary: "Minimalist architecture notes on keeping model tooling transparent, local-first, and inspectable without framework sprawl.",
-                takeaway: "Strip away orchestration layers until every prompt, cache key, and latency cost is visible in one file.",
-                tags: ["ai-tools", "architecture", "minimalism"],
-                suggestedProject: "nexus",
-                suggestedReason: "Directly aligns with Nexus zero-LLM instant capture philosophy",
-                projects: ["nexus"],
-                status: "routed",
-                enrichStatus: "done",
+                content: "https://x.com/_florianbaumann/status/2128806626711027799",
+                url: "https://x.com/_florianbaumann/status/2128806626711027799",
+                title: "Florian Baumann (@_florianbaumann) on X",
+                summary: "Hi X - first post. I&#x27;m Florian, 20 years in 3D and VFX.\n\nSince the beginning of this year I&#x27;ve been digging deep into new techniques. For this film I built a creature machine in ComfyUI. My one rule: only my own machines, only open models.",
+                takeaway: nil,
+                tags: ["x-post", "comfyui", "vfx"],
+                suggestedProject: "general",
+                suggestedReason: nil,
+                projects: [],
+                status: "inbox",
+                enrichStatus: "skipped",
                 extract: nil,
                 source: "x.com",
-                author: "@karpathy",
-                ogImage: nil,
-                meta: CaptureMeta(sourceType: "x", handle: "@karpathy", digestedBy: "ollama"),
-                createdAt: now - 720,
-                touchedAt: now - 720,
-                routedAt: now - 600,
+                author: nil,
+                ogImage: "https://pbs.twimg.com/amplify_video_thumb/2128806480895778817/img/A0ZA5u5nscH_UAcQ?format=webp&amp;name=large",
+                meta: CaptureMeta(sourceType: "x"),
+                createdAt: now - 900,
+                touchedAt: now - 900,
+                routedAt: nil,
                 deliveredAt: nil
             ),
             Capture(
-                id: "demo-2",
+                id: "demo-vibemarketer",
+                kind: "url",
+                content: "https://x.com/vibemarketer_/status/2129580400691601874",
+                url: "https://x.com/vibemarketer_/status/2129580400691601874",
+                title: "J.B. (@VibeMarketer_) on X",
+                summary: "marketing is just game theory\n\nand once you see it, growth feels too easy:",
+                takeaway: nil,
+                tags: ["x-post"],
+                suggestedProject: "general",
+                suggestedReason: nil,
+                projects: ["nexus"],
+                status: "routed",
+                enrichStatus: "skipped",
+                extract: nil,
+                source: "x.com",
+                author: nil,
+                ogImage: "https://pbs.twimg.com/media/HY3KENRaYAATpHE?format=webp&amp;name=large",
+                meta: CaptureMeta(sourceType: "x"),
+                createdAt: now - 3600,
+                touchedAt: now - 3600,
+                routedAt: now - 3000,
+                deliveredAt: nil
+            ),
+            Capture(
+                id: "demo-zstack",
                 kind: "url",
                 content: "https://github.com/studio-z/z-stack",
                 url: "https://github.com/studio-z/z-stack",
@@ -323,130 +517,10 @@ public enum NexusDemoFixtures {
                 source: "github.com",
                 author: "studio-z",
                 ogImage: nil,
-                meta: CaptureMeta(sourceType: "github", repoFullName: "studio-z/z-stack", stars: 4200, language: "Rust", digestedBy: "ollama"),
+                meta: CaptureMeta(sourceType: "github", repoFullName: "studio-z/z-stack", stars: 4200, language: "Rust", digestedBy: "deepseek-v4-flash"),
                 createdAt: now - 7200,
                 touchedAt: now - 7200,
                 routedAt: now - 7000,
-                deliveredAt: nil
-            ),
-            Capture(
-                id: "demo-3",
-                kind: "text",
-                content: "PBR lighting vs rollback netcode — 200-term glossary covering physically based rendering, frame pacing, and deterministic input.",
-                url: nil,
-                title: "PBR lighting vs rollback netcode (200 terms)",
-                summary: "Reference index covering GGX microfacets, frame pacing, deterministic fixed-point physics, and Metal command buffers.",
-                takeaway: "Use deterministic fixed-step simulation coupled with interpolated 120Hz render passes.",
-                tags: ["shaders", "rendering", "glossary"],
-                suggestedProject: "animal-studio",
-                suggestedReason: "Core engine reference for Animal Studio",
-                projects: ["animal-studio", "samantha"],
-                status: "routed",
-                enrichStatus: "done",
-                extract: nil,
-                source: nil,
-                author: nil,
-                ogImage: nil,
-                meta: CaptureMeta(sourceType: "lexicon", termCount: 200),
-                createdAt: now - 18000,
-                touchedAt: now - 18000,
-                routedAt: now - 17000,
-                deliveredAt: nil
-            ),
-            Capture(
-                id: "demo-4",
-                kind: "url",
-                content: "https://developer.apple.com/videos/play/wwdc2018/803/",
-                url: "https://developer.apple.com/videos/play/wwdc2018/803/",
-                title: "Designing Fluid Interfaces — velocity handoff & springs",
-                summary: "Project release momentum using exponential decay before picking snap points; stay 100% interruptible mid-flight.",
-                takeaway: "Motion stops feeling like software when it starts from live presentation state and preserves flick velocity.",
-                tags: ["spatial-ui", "springs", "ios"],
-                suggestedProject: "samantha",
-                suggestedReason: "Fluid gesture physics for Samantha iOS voice sheets",
-                projects: ["samantha"],
-                status: "routed",
-                enrichStatus: "done",
-                extract: nil,
-                source: "developer.apple.com",
-                author: "Apple Design",
-                ogImage: nil,
-                meta: CaptureMeta(sourceType: "web"),
-                createdAt: now - 28800,
-                touchedAt: now - 28800,
-                routedAt: now - 28000,
-                deliveredAt: nil
-            ),
-            Capture(
-                id: "demo-5",
-                kind: "text",
-                content: "Local Ollama 64GB unified memory batch digest runs overnight at $0 with structured JSON output and duplicate detection.",
-                url: nil,
-                title: "Ollama 64GB zero-cost overnight digest",
-                summary: "Batch-classify inbox captures with Qwen/DeepSeek locally on Apple Silicon and write takeaways straight back to D1.",
-                takeaway: "Capture synchronously at 0 tokens; let local unified-memory GPUs tidy in batches.",
-                tags: ["ai-tools", "ollama", "local-first"],
-                suggestedProject: "noosphere",
-                suggestedReason: "Fits Noosphere local inference pipeline",
-                projects: ["noosphere"],
-                status: "inbox",
-                enrichStatus: "skipped",
-                extract: nil,
-                source: nil,
-                author: nil,
-                ogImage: nil,
-                meta: CaptureMeta(sourceType: "note"),
-                createdAt: now - 43200,
-                touchedAt: now - 43200,
-                routedAt: nil,
-                deliveredAt: nil
-            ),
-            Capture(
-                id: "demo-6",
-                kind: "url",
-                content: "https://github.com/gokayfem/glsl-studies",
-                url: "https://github.com/gokayfem/glsl-studies",
-                title: "gokayfem/glsl-studies — thin-film birefringence optics",
-                summary: "Collection of 307 real-time shaders exploring thin-film interference, domain-warped FBM, and refractive caustics.",
-                takeaway: "Phase-retarded RGB cosine dispersion vec3(0.88, 1.0, 1.14) yields natural pearl iridescence.",
-                tags: ["shaders", "optics", "metal"],
-                suggestedProject: "nexus",
-                suggestedReason: "Direct shader inspiration for Liquid Prism & Velvet Pour",
-                projects: ["nexus", "noosphere"],
-                status: "routed",
-                enrichStatus: "done",
-                extract: nil,
-                source: "github.com",
-                author: "gokayfem",
-                ogImage: nil,
-                meta: CaptureMeta(sourceType: "github", repoFullName: "gokayfem/glsl-studies", stars: 1840, language: "GLSL"),
-                createdAt: now - 86400,
-                touchedAt: now - 86400,
-                routedAt: now - 85000,
-                deliveredAt: nil
-            ),
-            Capture(
-                id: "demo-7",
-                kind: "text",
-                content: "Voice notes spatial waveform shader idea: map mic RMS envelope directly to Fresnel rim dispersion.",
-                url: nil,
-                title: "Voice notes spatial rim dispersion",
-                summary: "Reactive acoustic orb modulation for Samantha iOS sessions.",
-                takeaway: "Tie voice amplitude smoothly to Fresnel specular intensity instead of jittery bar charts.",
-                tags: ["spatial-ui", "audio", "shaders"],
-                suggestedProject: "samantha",
-                suggestedReason: nil,
-                projects: [],
-                status: "inbox",
-                enrichStatus: "skipped",
-                extract: nil,
-                source: nil,
-                author: nil,
-                ogImage: nil,
-                meta: CaptureMeta(sourceType: "note"),
-                createdAt: now - 35 * 86400,
-                touchedAt: now - 35 * 86400,
-                routedAt: nil,
                 deliveredAt: nil
             ),
         ]

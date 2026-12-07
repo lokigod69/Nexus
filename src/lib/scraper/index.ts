@@ -42,6 +42,20 @@ export async function scrape(
       console.warn('[scraper] FixTweet failed, falling back to Jina:', error);
     }
     try {
+      const og = await scrapeFallback(url);
+      if (og.ogImage || (og.description && og.description.length > 10)) {
+        const handleMatch = url.match(/(?:x\.com|twitter\.com)\/([^/]+)\/status\//i);
+        const handle = handleMatch ? `@${handleMatch[1]}` : undefined;
+        return {
+          ...og,
+          author: handle || og.author,
+          meta: { sourceType: 'x', ...(handle ? { handle } : {}), ...og.meta },
+        };
+      }
+    } catch (error) {
+      console.warn('[scraper] OG fallback failed for X, trying Jina:', error);
+    }
+    try {
       return await scrapeWithJina(url);
     } catch (error) {
       console.warn('[scraper] Jina scrape failed, falling back to HTML:', error);
